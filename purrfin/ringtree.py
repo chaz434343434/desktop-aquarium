@@ -12,7 +12,7 @@ from .data import PEARL_TREE, PEARL_TREE_BY_ID
 R = 24                 # ring radius on screen
 STEP = 170             # distance between one ring and the next one out
 XS, YS = 1.25, 1.0     # the panel is wider than it is tall, so the tree is too
-ZOOMS = (1.0, 0.75, 0.55, 0.4)
+ZOOMS = (1.0, 0.75, 0.55, 0.4, 0.3)
 CARD_W = 262
 HEAD_H = 46
 
@@ -382,7 +382,7 @@ class RingTree:
 
     def ring_r(self):
         """rings shrink a little when you zoom right out, so they don't bump into each other"""
-        return R if self.zoom >= 0.75 else 19 if self.zoom >= 0.55 else 15
+        return R if self.zoom >= 0.75 else 19 if self.zoom >= 0.55 else 15 if self.zoom >= 0.4 else 12
 
     def select(self, nid):
         self.sel = nid
