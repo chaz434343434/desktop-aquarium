@@ -1168,6 +1168,14 @@ class Tank:
                 L = a.sp["size"][0]
                 ang = t * 3 + a.phase
                 s.set_at((int(a.x + math.cos(ang) * L / 2), int(a.y - 3 + math.sin(ang * 1.7) * 2)), (255, 255, 230))
+        for a in self.fish.values():               # the Twinkle Catfish's lights glow out into the water
+            if a.sp["id"] == "twinkle":
+                L, H = a.sp["size"]
+                k = a.size_k()
+                for i in range(4):
+                    ang = t * 2.2 + i * 1.57 + a.phase
+                    col = self.XMAS_COLS[(i + int(t * 2)) % len(self.XMAS_COLS)]
+                    s.set_at((int(a.x + math.cos(ang) * (L * k / 2 + 2)), int(a.y + math.sin(ang) * (H * k / 2 + 1))), col)
         for a in self.fish.values():
             if a.beg > 0 and self.mouse and abs(a.x - self.mouse[0]) < 14:
                 H = a.sp["size"][1] * a.size_k()

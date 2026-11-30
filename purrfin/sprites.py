@@ -172,21 +172,22 @@ def build_fish(sp, frame):
         for p in keys:
             if ((p[0] + p[1]) // 2) % 3 == 0:
                 body[p] = pat
-    elif pattern == "twinkle":           # a string of Christmas lights wound round it; they swap colour as it swims
-        wire = {}
-        for p in keys:
-            wy = 0.45 + 0.25 * math.sin(p[0] * 0.7)
-            if abs(vmap[p] - wy) < 0.09 and tmap[p] < 0.88:
-                body[p] = pat
-                wire.setdefault(p[0], []).append(p[1])
-        bulbs = ((255, 50, 50), (60, 255, 90), (255, 230, 40), (70, 170, 255), (255, 100, 230))
-        for k, x in enumerate(sorted(wire)):
-            if k % 2 == 0:
-                col = bulbs[(k // 2 + frame * 2) % len(bulbs)]
-                y = max(wire[x]) + 1
-                for q in ((x, y), (x, y - 1), (x + 1, y)):
-                    if q in body:
-                        body[q] = col
+    elif pattern == "twinkle":           # two strings of Christmas lights wound round it; they swap colour as it swims
+        bulbs = ((255, 40, 40), (40, 255, 90), (255, 240, 30), (60, 180, 255), (255, 80, 235), (255, 150, 30))
+        for strand, (base, amp, ph) in enumerate(((0.3, 0.16, 0.0), (0.68, 0.16, 2.2))):
+            wire = {}
+            for p in keys:
+                wy = base + amp * math.sin(p[0] * 0.7 + ph)
+                if abs(vmap[p] - wy) < 0.08 and tmap[p] < 0.9:
+                    body[p] = pat
+                    wire.setdefault(p[0], []).append(p[1])
+            for k, x in enumerate(sorted(wire)):
+                if k % 2 == strand % 2:
+                    col = bulbs[(k // 2 + strand * 3 + frame * 2) % len(bulbs)]
+                    y = max(wire[x])
+                    for q in ((x, y), (x, y + 1), (x + 1, y)):
+                        if q in body:
+                            body[q] = col
     elif pattern == "rainbow":
         for p in keys:
             r, g_, b = colorsys.hsv_to_rgb((tmap[p] * 0.9 + vmap[p] * 0.15) % 1.0, 0.45 + 0.2 * (vmap[p] < 0.6), 1.0)
@@ -273,7 +274,7 @@ def build_fish(sp, frame):
     surf = pygame.Surface((W, SH), pygame.SRCALPHA)
     outline_c = {"moon": (210, 225, 255), "galaxy": (150, 120, 230), "rainbow": (120, 90, 170),
                  "prism": (90, 60, 140), "opal": (150, 150, 190), "sunset": (150, 50, 90),
-                 "spectrum": (70, 40, 120), "candycane": (150, 30, 44), "twinkle": (12, 52, 30)}.get(
+                 "spectrum": (70, 40, 120), "candycane": (150, 30, 44), "twinkle": (20, 96, 48)}.get(
         pattern, dark(sp["body"], 0.42))
     fin_out = dark(sp["fin"], 0.5)
     allpx = set(body) | set(fins)
@@ -317,9 +318,9 @@ def build_fish(sp, frame):
         for k in range(3):
             surf.set_at((nx - k, int(cy - hh * 0.55) - (k % 2)), (*light(sp["body"], 0.5), 255))
 
-    if pattern in ("golden", "moon", "galaxy", "rainbow", "prism", "opal", "spectrum"):
+    if pattern in ("golden", "moon", "galaxy", "rainbow", "prism", "opal", "spectrum", "twinkle"):
         sp_rng = random.Random(sp["id"] + str(frame))
-        for _ in range(5 if pattern in ("prism", "spectrum") else 3):
+        for _ in range(5 if pattern in ("prism", "spectrum", "twinkle") else 3):
             p = sp_rng.choice(keys)
             surf.set_at(p, (255, 255, 240, 255))
     return surf, (ox + L / 2, cy)
