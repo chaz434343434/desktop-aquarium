@@ -63,8 +63,11 @@ class FakeWindow:
         asked.append(("open", url))
 
 
+import platform as _std_platform  # noqa: E402
+
 fake = types.ModuleType("platform")
 fake.window = FakeWindow
+fake.__getattr__ = lambda name: getattr(_std_platform, name)   # pygame on Mac still asks the real one (platform.platform())
 real_platform = sys.modules.get("platform")
 sys.modules["platform"] = fake
 from purrfin import webstore, winutil, share, economy as E  # noqa: E402
