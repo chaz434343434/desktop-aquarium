@@ -602,7 +602,8 @@ SPECIES_BY_ID = {s["id"]: s for s in SPECIES}
 # Once you've had one, you keep it - and can buy it again after Spawning Season, any time of year.
 SEASONS = {
     "halloween": dict(name="Halloween", start=(10, 1), end=(11, 2)),     # (month, day), both inclusive
-    "thanksgiving": dict(name="Thanksgiving", start=(11, 3), end=(11, 30)),
+    "thanksgiving": dict(name="Thanksgiving", start=(11, 3), end=(11, 24)),
+    "christmas": dict(name="Christmas", start=(11, 25), end=(1, 6)),     # wraps past New Year
 }
 
 # Seasonal catfish: not part of the normal species ladder. They earn a multiple of your best
@@ -620,6 +621,18 @@ SEASONAL_SPECIES = [
          habitat="mid", speed=9, purrs=True, season="thanksgiving",
          best_mult=2.0, cost_secs=900, cost_min=300,
          blurb="Gobbles happily. Blows a golden bubble now and then!"),
+    dict(id="candycane", name="Candy Cane Catfish", shape="long", size=(16, 7),
+         body=(250, 248, 244), belly=(255, 255, 255), fin=(60, 170, 90),
+         pattern="candycane", pat=(222, 36, 52), tail="fork", barbel=3,
+         habitat="mid", speed=10, purrs=True, season="christmas",
+         best_mult=2.0, cost_secs=900, cost_min=300,
+         blurb="Striped like a peppermint stick. Blows peppermint bubbles worth 3x!"),
+    dict(id="twinkle", name="Twinkle Catfish", shape="cory", size=(14, 9),
+         body=(34, 132, 74), belly=(70, 170, 100), fin=(250, 210, 70),
+         pattern="twinkle", pat=(40, 40, 30), tail="round", barbel=3,
+         habitat="bottom", speed=9, purrs=True, season="christmas",
+         best_mult=2.0, cost_secs=900, cost_min=300,
+         blurb="Wrapped in blinking Christmas lights! Blows a present bubble with a gift inside now and then."),
 ]
 for _s in SEASONAL_SPECIES:
     _s["tier"] = 0
@@ -627,7 +640,9 @@ for _s in SEASONAL_SPECIES:
     _s["cost"] = _s["cost_min"]
     SPECIES_BY_ID[_s["id"]] = _s
 SEASONAL_BY_ID = {s["id"]: s for s in SEASONAL_SPECIES}
-SKULL_POP_MULT = 3          # skull bubbles from the Pumpkin Catfish
+SKULL_POP_MULT = 3          # skull bubbles from the Pumpkin Catfish (and peppermint bubbles from the Candy Cane)
+PRESENT_EVERY = (35, 55)    # seconds between the Twinkle Catfish's present bubbles
+PRESENT_SECS = 60           # popping one is worth this many seconds of income
 SKULL_POP_EVERY = (14, 22)  # seconds between them
 
 FISH_NAMES = [
@@ -764,6 +779,14 @@ SEASONAL_TOYS = [
          desc="Waddles and bobs its head. Gobble gobble."),
     dict(id="leafpile", name="Autumn Leaf Pile", cost=4000, cost_secs=250, bonus=5, pay=5, season="thanksgiving",
          desc="Crunchy, colourful and perfect for hiding in."),
+    dict(id="xmastree", name="Christmas Tree", cost=8000, cost_secs=400, bonus=6, pay=6, season="christmas",
+         desc="Twinkling lights, a gold star and presents underneath."),
+    dict(id="gingerhouse", name="Gingerbread House", cost=5000, cost_secs=300, bonus=6, pay=5, season="christmas",
+         desc="Icing on the roof and gumdrops by the door. Smells amazing."),
+    dict(id="snowman", name="Snowman", cost=4000, cost_secs=250, bonus=5, pay=5, season="christmas",
+         desc="A carrot nose, a red scarf and a big smile. It waves at fish swimming by."),
+    dict(id="toytrain", name="Toy Train", cost=3000, cost_secs=200, bonus=5, pay=6, season="christmas",
+         desc="Chugs back and forth along the sand, puffing bubbles."),
 ]
 TOYS += SEASONAL_TOYS
 TOY_LEVEL_GROWTH = 4.0
@@ -854,6 +877,12 @@ UPGRADES += [
          desc="Feasts have +25% more bites per level."),
     dict(id="gravy", name="Gravy Boat", base=30000, cost_secs=900, growth=4.0, max=5, season="thanksgiving",
          desc="Everything's better with gravy: feasts come back 15% sooner per level."),
+    dict(id="treelights", name="Tree Lights", base=20000, cost_secs=600, growth=3.0, max=10, season="christmas",
+         desc="Strings of coloured lights all round the tank. +10% scales per level."),
+    dict(id="cocoa", name="Hot Cocoa", base=10000, cost_secs=400, growth=3.0, max=10, season="christmas",
+         desc="Warm cocoa for the cooks: feasts come back 15% sooner per level."),
+    dict(id="stockings", name="Stocking Stuffers", base=30000, cost_secs=900, growth=4.0, max=5, season="christmas",
+         desc="Visitors and presents bring +60% bigger gifts per level."),
 ]
 UPGRADES_BY_ID = {u["id"]: u for u in UPGRADES}
 
@@ -936,6 +965,10 @@ THEMES = [
          water=((88, 52, 120), (20, 10, 40)), sand=((96, 78, 70), (52, 42, 44)), rock=(46, 30, 66),
          plants=[(110, 60, 140), (230, 120, 30), (40, 70, 50), (150, 40, 60)],
          desc="Gravestones, jack-o'-lanterns and skull bubbles. Pop-bubbles become skulls worth 2x!"),
+    dict(id="winter", name="Winter Wonderland", cost=5000, cost_secs=600, bonus=10, season="christmas",
+         water=((150, 206, 240), (52, 104, 170)), sand=((248, 250, 255), (200, 214, 232)), rock=(120, 150, 190),
+         plants=[(40, 130, 80), (60, 150, 90), (220, 60, 60), (240, 240, 250)],
+         desc="Icy blue water, snowy sand and snow drifting down. Pop-bubbles become snowflakes worth 2x!"),
 ]
 THEMES_BY_ID = {t["id"]: t for t in THEMES}
 
@@ -946,6 +979,10 @@ VISITORS = [
     dict(id="shrimp", name="Cherry Shrimp", secs=90, where="sand", speed=9, weight=4),
     dict(id="turtle", name="Musk Turtle", secs=300, where="mid", speed=6, weight=2),
     dict(id="axolotl", name="Axolotl", secs=600, where="mid", speed=4, weight=1),
+]
+# holiday guests: only come by while their holiday is on
+VISITORS += [
+    dict(id="penguin", name="Penguin", secs=300, where="sand", speed=5, weight=3, season="christmas"),
 ]
 VISITORS_BY_ID = {v["id"]: v for v in VISITORS}
 # surprise-event guest (not in the normal visitor rotation): a bigger gift, often a Mystery Egg
@@ -959,7 +996,11 @@ EVENTS = [  # (id, weight)
     ("storm", 3),              # bubble storm: bubbles come 5x as fast for 20 s
     ("golden", 2),             # golden moment: every bubble is golden for 12 s
     ("diver", 2),              # a treasure diver swims through
+    ("sleigh", 3),             # Christmas only: Santa's sleigh drops presents to catch
 ]
+EVENT_SEASON = {"sleigh": "christmas"}
+SLEIGH_PRESENTS = 5            # presents dropped per sleigh
+SLEIGH_PRESENT_SECS = 90       # each one is worth this many seconds of income
 CURIOUS_EVERY = (10, 20)       # seconds between "pet me!" visits while your mouse is in the tank
 CURIOUS_TIME = 9               # how long the fish waits for you
 CURIOUS_BONUS = 3              # petting it then pays this many times as much
@@ -978,6 +1019,7 @@ LIGHTS_BY_ID = {x[0]: x for x in LIGHTS}
 VISIT_EVERY = (240, 480)
 HAUNTED_POP_MULT = 2         # pop-bubbles are skulls worth this much in the Haunted Lagoon
 HARVEST_POP_MULT = 1.5       # and worth this much in Harvest Cove
+WINTER_POP_MULT = 2          # snowflakes in Winter Wonderland
 
 # ---------------------------------------------------------------- limited-edition feasts
 # One big meal sinks to the sand and EVERY fish swims over to eat off it. Only while the holiday is on.
@@ -994,7 +1036,25 @@ FEASTS = [
          cooldown=900, full=60, happy=50, xp=90, sink=5, color=(170, 100, 50), buff=("double", 300),
          desc="The big one! Sinks to the sand and everyone digs in. 2x scales for 5 minutes."),
 ]
+FEASTS += [
+    dict(id="cookies", name="Christmas Cookies", season="christmas", cost_secs=90, min=375, bites=20, bite_secs=9,
+         cooldown=180, full=30, happy=25, xp=20, sink=7, color=(214, 150, 80),
+         desc="A plate of iced cookies, shared by the tank. Fish get happy and full."),
+    dict(id="gingervillage", name="Gingerbread Village", season="christmas", cost_secs=225, min=1500, bites=30,
+         bite_secs=13, cooldown=360, full=35, happy=30, xp=40, sink=6, color=(180, 110, 60),
+         desc="A whole little town to nibble. Lots of XP for everyone."),
+    dict(id="xmasroast", name="Christmas Roast", season="christmas", cost_secs=675, min=7500, bites=45, bite_secs=26,
+         cooldown=900, full=60, happy=50, xp=90, sink=5, color=(170, 100, 50), buff=("double", 300),
+         desc="The big one! Sinks to the sand and everyone digs in. 2x scales for 5 minutes."),
+]
 FEASTS_BY_ID = {f["id"]: f for f in FEASTS}
+
+# ---------------------------------------------------------------- advent calendar
+# Dec 1-25: one door a day. A door you missed can still be opened later (until the holiday ends).
+ADVENT_DAYS = 25
+ADVENT_SECS = 300            # door N gives (ADVENT_SECS + ADVENT_STEP * N) seconds of income
+ADVENT_STEP = 30
+ADVENT_BIG_SECS = 7200       # Christmas Day: two hours of income and a Mystery Egg
 
 # ---------------------------------------------------------------- Fin Scratches ability (id 'rub')
 RUB_BASE = 2                 # seconds of scratching = RUB_BASE + level  (Lv 1 = 3s ... Lv 13 = 15s)

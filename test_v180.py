@@ -202,7 +202,7 @@ if shots:
     low = g.tank.draw()
     pygame.image.save(pygame.transform.scale(low, (low.get_width() * 4, low.get_height() * 4)),
                       os.path.join(shots, "harvest.png"))
-os.environ["DA_DATE"] = "2026-12-05"
+os.environ["DA_DATE"] = "2027-02-05"   # between Christmas and Halloween
 g.serve_feast("pie")
 check("after Thanksgiving, no more feasts", g.tank.feast is None)
 fresh = E.new_state()

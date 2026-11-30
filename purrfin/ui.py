@@ -1400,6 +1400,12 @@ class UI:
             return f"Now +{50 * l}% scales"
         if uid == "ghostglow":
             return f"Now +{10 * l}% scales"
+        if uid == "treelights":
+            return f"Now +{10 * l}% scales"
+        if uid == "cocoa":
+            return f"Feasts come back in x{0.85 ** l:.2f} the time"
+        if uid == "stockings":
+            return f"Gifts +{60 * l}%"
         if uid == "spooky":
             return f"Bubbles worth +{40 * l}%"
         if uid == "treats":
@@ -1543,6 +1549,9 @@ class UI:
                 if th["id"] == "haunted":
                     for i, pc in enumerate(((240, 238, 245), (230, 116, 24))):
                         icon.fill(pc, (40 + i * 7, 18 - i * 6, 4, 4))
+                if th["id"] == "winter":
+                    for i, (px, py) in enumerate(((8, 6), (22, 14), (36, 4), (46, 18), (14, 22))):
+                        icon.fill((255, 255, 255), (px, py, 3, 3))
                 if not own:
                     lines[0] = (f"{extra}  -  {SEASONS[th['season']]['name']} only!", (255, 170, 80))
             self.row(scr, view, y, icon, th["name"], lines, lab,
@@ -1582,9 +1591,47 @@ class UI:
             self.text(scr, ln, self.f_small, (255, 190, 120), (view.x + 8, y + 2))
             y += 18
         y += 6
+        if season == "christmas":
+            y += self.advent_box(scr, view, y)
         used, found = self.season_sections(scr, view, y, season)
         y += used
         y += self.no_matches(scr, view, y, found)
+        return y - y0
+
+    def advent_box(self, scr, view, y):
+        """the advent calendar: 25 little doors, one a day from Dec 1"""
+        g, s = self.g, self.g.state
+        top = E.advent_today()
+        if top is None:
+            return 0
+        y0 = y
+        self.text(scr, "Advent calendar", self.f_norm, (255, 120, 120), (view.x + 8, y + 2))
+        ready = E.advent_ready(s)
+        if ready:
+            lab = "Open today's door!" if len(ready) == 1 else f"Open {len(ready)} doors!"
+            self.button(scr, (view.right - 210, y - 2, 190, 30), lab, g.open_advent, col=GOLD)
+        y += 30
+        opened = set(E.advent_opened(s))
+        cols = 13 if view.w >= 13 * 34 + 20 else 9 if view.w >= 9 * 34 + 20 else 5
+        size = min(40, (view.w - 24) // cols - 4)
+        for n in range(1, 26):
+            r, c = divmod(n - 1, cols)
+            rr = pygame.Rect(view.x + 10 + c * (size + 4), y + r * (size + 4), size, size)
+            if n in opened:
+                col, tcol = (60, 110, 70), (200, 240, 200)
+            elif n <= top:
+                col, tcol = (200, 50, 60), (255, 240, 200)
+            else:
+                col, tcol = (70, 60, 80), (150, 140, 160)
+            self.box(scr, rr, col)
+            if n == 25:
+                pygame.draw.rect(scr, (255, 214, 90), rr, 2)
+            self.text(scr, "ok" if n in opened else str(n), self.f_small, tcol, rr.center, anchor="center")
+        y += ((25 + cols - 1) // cols) * (size + 4) + 4
+        msg = ("The first door opens on December 1." if top == 0 else
+               "One door a day until Christmas. Missed a day? Open it later. Door 25 is a big one!")
+        self.text(scr, msg, self.f_small, DIM, (view.x + 8, y))
+        y += 26
         return y - y0
 
     def season_sections(self, scr, view, y, season):

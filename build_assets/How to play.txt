@@ -1,4 +1,4 @@
-DESKTOP AQUARIUM  (version 1.17.0)
+DESKTOP AQUARIUM  (version 1.18.0)
 A cozy catfish aquarium that lives at the bottom of your screen.
 
 STARTING IT
@@ -66,7 +66,12 @@ WHEN YOU COME BACK
 HOLIDAY SPECIALS
   - Some things are only for sale during a holiday (by your computer's date). They have their
     own tab in the Shop while the holiday is on. Whatever you've got when it ends stays yours.
-    Thanksgiving (November 3 - 30): the Turkey Catfish, the Harvest Cove theme, toys, upgrades
+    Christmas (November 25 - January 6): the Candy Cane and Twinkle Catfish, the Winter
+    Wonderland theme (snow, and snowflake bubbles worth 2x), 4 toys (Christmas Tree, Gingerbread
+    House, Snowman, Toy Train), 3 upgrades (Tree Lights, Hot Cocoa, Stocking Stuffers) and
+    3 feasts. Plus an advent calendar with a free present every day from December 1 to 25
+    (missed a day? open it later), Santa's sleigh dropping presents to click, and a penguin.
+    Thanksgiving (November 3 - 24): the Turkey Catfish, the Harvest Cove theme, toys, upgrades
     and limited-edition feasts: a whole turkey sinks to the sand and every fish eats off it!
     Halloween (October 1 - November 2): the Haunted Lagoon theme, the Pumpkin Catfish,
     4 spooky toys (Jack-o'-Lantern, Witch's Cauldron, Fishbone Skeleton, Candy Corn) and

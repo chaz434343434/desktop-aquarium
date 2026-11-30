@@ -16,7 +16,8 @@ from .data import (SPECIES, SPECIES_BY_ID, FOODS, FOODS_BY_ID, TOYS_BY_ID, UPGRA
                    MYSTERY_FROM_GOLDEN, MYSTERY_FROM_VISITOR,
                    THEMES_BY_ID, SEASONAL_BY_ID, SEASONS, SKULL_POP_MULT, HAUNTED_POP_MULT,
                    RUB_COOLDOWN, RUB_EVERY, FEASTS_BY_ID, HARVEST_POP_MULT, DIVER, EVENTS, EVENT_FIRST, EVENT_EVERY, CURIOUS_BONUS,
-                   TOY_MAX_LEVEL, TANK_NAMES, FISH_NAMES)
+                   TOY_MAX_LEVEL, TANK_NAMES, FISH_NAMES, WINTER_POP_MULT, PRESENT_SECS, SLEIGH_PRESENT_SECS,
+                   ADVENT_DAYS)
 from .sound import Sounds, Ambience
 from . import share
 from .online import Online
@@ -79,6 +80,10 @@ class Game:
             i, ago = self.restored_from
             self.toast(f"Your save was damaged, so your backup from {E.fmt_time(max(0, ago))} ago was loaded.",
                        (255, 210, 150), 10)
+        if E.advent_ready(self.state):
+            n = len(E.advent_ready(self.state))
+            self.toast(f"Advent calendar: {n} door{'s' if n > 1 else ''} ready to open! Shop > Christmas.",
+                       (255, 120, 120), 8)
         if self.migrated:
             old, new, lv = self.migrated
             msg = "The Pearl Tree is now Rings, and you kept everything you bought!"
@@ -241,7 +246,8 @@ class Game:
         if self.event_t > 0:
             return
         self.event_t = random.uniform(*EVENT_EVERY) / (1 + 0.1 * E.tlv(self.state, "curious"))
-        self.start_event(random.choices([e for e, _ in EVENTS], weights=[w for _, w in EVENTS])[0])
+        kinds = E.event_kinds()
+        self.start_event(random.choices([e for e, _ in kinds], weights=[w for _, w in kinds])[0])
 
     def start_event(self, kind):
         s = self.state
@@ -255,6 +261,9 @@ class Game:
             self.toast("Golden moment! Every bubble is golden for a few seconds!", (255, 220, 110), 6)
         elif kind == "diver" and self.tank.visitor is None:
             self.tank.spawn_visitor(DIVER)
+        elif kind == "sleigh" and self.tank.sleigh is None:
+            self.tank.start_sleigh()
+            self.toast("Ho ho ho! Santa's sleigh is dropping presents. Click them to catch them!", (255, 120, 120), 7)
         self.sounds.play("golden", 0, self.now)
 
     def test_hooks(self, dt):
@@ -861,12 +870,52 @@ class Game:
         self.sounds.play("golden" if p.golden else "pop", 0, self.now)
         if p.golden and random.random() < MYSTERY_FROM_GOLDEN:
             self.found_mystery(p.x, p.y)
+        if p.present:
+            self.open_present(p.x, p.y, PRESENT_SECS)
+
+    def open_present(self, x, y, secs):
+        """a present from the Twinkle Catfish or Santa's sleigh: a gift of scales, now and then a Mystery Egg"""
+        s = self.state
+        amt = max(25.0, E.income(s) * secs) * E.gift_mult(s)
+        E.earn(s, amt)
+        st = s["stats"]
+        st["presents"] = st.get("presents", 0) + 1
+        self.tank.float_text(x, y - 8, "+" + E.fmt(amt), (255, 140, 140))
+        self.tank.burst(x, y - 3, (255, 120, 120), 10)
+        self.tank.burst(x, y - 3, (120, 240, 140), 6)
+        self.sounds.play("golden", 0, self.now)
+        if random.random() < MYSTERY_FROM_VISITOR:
+            self.found_mystery(x, y)
+        return amt
+
+    def catch_present(self, pr):
+        if pr in self.tank.presents:
+            self.tank.presents.remove(pr)
+            self.open_present(pr["x"], pr["y"], SLEIGH_PRESENT_SECS)
+
+    def open_advent(self):
+        """open every advent door that's ready (missed days too)"""
+        self.come_home()
+        s = self.state
+        ready = E.advent_ready(s)
+        if not ready:
+            return self.deny("No doors to open yet - come back tomorrow!")
+        total = sum(E.advent_open(s, n) for n in ready)
+        if ADVENT_DAYS in ready:
+            self.found_mystery(self.tank.w / 2, 20)
+            self.toast(f"Merry Christmas! Door 25 had +{E.fmt(total)} scales and a Mystery Egg!", (255, 120, 120), 8)
+        else:
+            doors = f"door {ready[0]}" if len(ready) == 1 else f"{len(ready)} doors"
+            self.toast(f"You opened {doors} of the advent calendar: +{E.fmt(total)} scales!", (255, 140, 140), 6)
+        self.tank.burst(self.tank.w / 2, 30, (255, 120, 120), 14)
+        self.tank.burst(self.tank.w / 2, 30, (120, 240, 140), 10)
+        self.sounds.play("level", 0, self.now)
 
     def pop_mult(self, p):
-        if p.skull:
+        if p.skull or p.mint:
             return SKULL_POP_MULT
         th = self.state.get("theme")
-        return HAUNTED_POP_MULT if th == "haunted" else HARVEST_POP_MULT if th == "harvest" else 1
+        return {"haunted": HAUNTED_POP_MULT, "harvest": HARVEST_POP_MULT, "winter": WINTER_POP_MULT}.get(th, 1)
 
     def found_mystery(self, x, y):
         s = self.state
@@ -908,6 +957,10 @@ class Game:
             return
         if self.tank.visitor_at(*low):
             self.catch_visitor()
+            return
+        pr = self.tank.present_at(*low)
+        if pr:
+            self.catch_present(pr)
             return
         if self.tank.jar_at(*low):
             self.drag_spot = ["jar", low[0], False]
@@ -1221,7 +1274,7 @@ class Game:
             return
         kind = v["v"]
         amt = (max(25.0, E.income(self.state) * kind["secs"]) * (1 + 0.5 * E.tlv(self.state, "friends")) * (1 + 0.5 * E.tlv(self.state, "giftbag"))
-               * (1 + E.ulv(self.state, "bait")) * (1 + 0.6 * E.ulv(self.state, "treats")))
+               * (1 + E.ulv(self.state, "bait")) * (1 + 0.6 * E.ulv(self.state, "treats")) * E.gift_mult(self.state))
         E.earn(self.state, amt)
         st = self.state["stats"]
         st["visitors"] = st.get("visitors", 0) + 1

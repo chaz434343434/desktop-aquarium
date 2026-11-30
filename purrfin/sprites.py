@@ -168,6 +168,25 @@ def build_fish(sp, frame):
                 body[p] = dark(sp["body"], 0.82)
             if 0.55 < tmap[p] < 0.9 and 0.56 < vmap[p] < 0.72 and (p[0] % 2 == 0 or vmap[p] > 0.64):
                 body[p] = (255, 214, 70)
+    elif pattern == "candycane":         # peppermint stripes, wrapping round at a slant
+        for p in keys:
+            if ((p[0] + p[1]) // 2) % 3 == 0:
+                body[p] = pat
+    elif pattern == "twinkle":           # a string of Christmas lights wound round it; they swap colour as it swims
+        wire = {}
+        for p in keys:
+            wy = 0.45 + 0.25 * math.sin(p[0] * 0.7)
+            if abs(vmap[p] - wy) < 0.09 and tmap[p] < 0.88:
+                body[p] = pat
+                wire.setdefault(p[0], []).append(p[1])
+        bulbs = ((255, 50, 50), (60, 255, 90), (255, 230, 40), (70, 170, 255), (255, 100, 230))
+        for k, x in enumerate(sorted(wire)):
+            if k % 2 == 0:
+                col = bulbs[(k // 2 + frame * 2) % len(bulbs)]
+                y = max(wire[x]) + 1
+                for q in ((x, y), (x, y - 1), (x + 1, y)):
+                    if q in body:
+                        body[q] = col
     elif pattern == "rainbow":
         for p in keys:
             r, g_, b = colorsys.hsv_to_rgb((tmap[p] * 0.9 + vmap[p] * 0.15) % 1.0, 0.45 + 0.2 * (vmap[p] < 0.6), 1.0)
@@ -254,7 +273,7 @@ def build_fish(sp, frame):
     surf = pygame.Surface((W, SH), pygame.SRCALPHA)
     outline_c = {"moon": (210, 225, 255), "galaxy": (150, 120, 230), "rainbow": (120, 90, 170),
                  "prism": (90, 60, 140), "opal": (150, 150, 190), "sunset": (150, 50, 90),
-                 "spectrum": (70, 40, 120)}.get(
+                 "spectrum": (70, 40, 120), "candycane": (150, 30, 44), "twinkle": (12, 52, 30)}.get(
         pattern, dark(sp["body"], 0.42))
     fin_out = dark(sp["fin"], 0.5)
     allpx = set(body) | set(fins)
@@ -873,6 +892,66 @@ def draw_toy(surf, tid, cx, by, t=0.0, extra=0.0):
             D.line(surf, (255, 170, 30), (x - 1, y - 2), (x + 1, y - 2))
             D.line(surf, (255, 215, 60), (x - 1, y - 1), (x + 1, y - 1))
             D.line(surf, (255, 215, 60), (x - 1, y), (x + 1, y))
+    elif tid == "xmastree":
+        green, dk = (40, 140, 70), (26, 100, 52)
+        D.rect(surf, (110, 70, 40), (cx - 1, by - 3, 3, 3))
+        for k in range(16):
+            half = 1 + (k * 7) // 16
+            D.line(surf, green if k % 4 else dk, (cx - half, by - 19 + k), (cx + half, by - 19 + k))
+        cols = ((255, 60, 60), (80, 160, 255), (255, 220, 60), (255, 120, 225), (90, 240, 110))
+        for i, (dx, dy) in enumerate(((-1, -15), (2, -13), (-3, -11), (1, -9), (4, -7), (-4, -6), (-1, -5), (3, -4),
+                                      (-6, -4), (6, -4))):
+            col = cols[(i + int(t * 2)) % len(cols)]
+            surf.set_at((cx + dx, by + dy), col if (i + int(t * 4)) % 3 else light(col, 0.5))
+        star = lerp((255, 220, 60), (255, 255, 200), 0.5 + 0.5 * math.sin(t * 5))
+        for dx, dy in ((0, -21), (-1, -20), (0, -20), (1, -20), (0, -19)):
+            surf.set_at((cx + dx, by + dy), star)
+        for px, col in ((-6, (220, 40, 60)), (5, (60, 120, 230))):              # presents underneath
+            D.rect(surf, col, (cx + px - 2, by - 3, 4, 3))
+            D.line(surf, (255, 230, 120), (cx + px, by - 3), (cx + px, by - 1))
+    elif tid == "gingerhouse":
+        ginger, icing = (170, 104, 52), (250, 250, 255)
+        D.rect(surf, ginger, (cx - 7, by - 8, 14, 8))
+        D.polygon(surf, (150, 88, 44), [(cx - 9, by - 8), (cx, by - 15), (cx + 9, by - 8)])
+        D.line(surf, icing, (cx - 9, by - 8), (cx, by - 15))
+        D.line(surf, icing, (cx, by - 15), (cx + 9, by - 8))
+        for x in range(cx - 6, cx + 7, 2):
+            surf.set_at((x, by - 7), icing)
+        D.rect(surf, (110, 60, 30), (cx - 1, by - 4, 3, 4))
+        D.rect(surf, (255, 220, 120), (cx - 5, by - 5, 2, 2))
+        D.rect(surf, (255, 220, 120), (cx + 4, by - 5, 2, 2))
+        for i, x in enumerate((cx - 6, cx - 3, cx + 3, cx + 6)):
+            surf.set_at((x, by - 1), ((230, 50, 70), (80, 200, 90), (255, 210, 60), (120, 140, 255))[i])
+    elif tid == "snowman":
+        snow = (248, 250, 255)
+        D.circle(surf, snow, (cx, by - 4), 4)
+        D.circle(surf, snow, (cx, by - 10), 3)
+        D.circle(surf, (210, 222, 240), (cx, by - 4), 4, 1)
+        surf.set_at((cx - 1, by - 11), (20, 20, 30))
+        surf.set_at((cx + 1, by - 11), (20, 20, 30))
+        surf.set_at((cx + 1, by - 10), (250, 140, 40))
+        surf.set_at((cx + 2, by - 10), (250, 140, 40))
+        D.line(surf, (220, 40, 50), (cx - 3, by - 8), (cx + 3, by - 8))
+        surf.set_at((cx - 2, by - 7), (220, 40, 50))
+        D.rect(surf, (30, 30, 40), (cx - 2, by - 15, 5, 2))
+        D.line(surf, (30, 30, 40), (cx - 3, by - 13), (cx + 3, by - 13))
+        for y in (by - 5, by - 3):
+            surf.set_at((cx, y), (40, 40, 50))
+        wave = -2 if extra > 0 and int(t * 6) % 2 else 0                     # waves at passing fish
+        D.line(surf, (120, 80, 50), (cx + 3, by - 7), (cx + 6, by - 9 + wave))
+        D.line(surf, (120, 80, 50), (cx - 3, by - 7), (cx - 6, by - 9))
+    elif tid == "toytrain":
+        d = 1 if extra >= 0 else -1
+        red, blk = (220, 50, 50), (40, 40, 50)
+        D.rect(surf, red, (cx - 6, by - 6, 9, 4))
+        D.rect(surf, (60, 120, 220), (cx - 6 if d > 0 else cx, by - 9, 4, 3))
+        D.rect(surf, blk, (cx + 2 if d > 0 else cx - 5, by - 9, 2, 3))
+        D.rect(surf, (90, 190, 90), (cx - 11 if d > 0 else cx + 4, by - 5, 5, 3))
+        roll = int(t * 6) % 2
+        for wx in (cx - 5, cx - 1, cx + 2, cx - 9 if d > 0 else cx + 6):
+            surf.set_at((wx, by - 1), blk)
+            surf.set_at((wx + roll, by - 2), (150, 150, 160))
+        surf.set_at((cx + 4 if d > 0 else cx - 7, by - 4), (255, 230, 120))
     elif tid == "anchor":
         iron, dk = (110, 110, 120), (70, 70, 80)
         D.line(surf, iron, (cx, by - 14), (cx, by - 2))
@@ -1057,6 +1136,7 @@ TOY_SIZE = {"piano": (20, 14), "carousel": (18, 20), "rocket": (12, 24), "balloo
             "saucer": (22, 12), "dino": (20, 14), "skycastle": (20, 26), "comet": (14, 16), "minisun": (16, 16),
             "pocketvoid": (16, 16), "infinitefount": (18, 22), "cornucopia": (20, 12), "haybale": (14, 9),
             "windupturkey": (14, 14), "leafpile": (18, 7),
+            "xmastree": (16, 22), "gingerhouse": (20, 16), "snowman": (14, 16), "toytrain": (24, 10),
             "jackolantern": (16, 14), "cauldron": (18, 12), "skeleton": (24, 9), "candycorn": (14, 6),
             "ball": (8, 8), "airstone": (8, 5), "cave": (22, 14), "sunflower": (12, 24),
             "marimo": (10, 10), "chest": (14, 14), "hammock": (16, 18), "castle": (22, 24),
@@ -1126,6 +1206,9 @@ UPGRADE_GLYPH = {
     "harvestmoon": [" XXXX ", "XXooXX", "XooXXX", "XoXXXX", "XXXXXX", " XXXX "],
     "seconds": ["XXXXXX", "XooooX", " XooX ", " XXXX ", "  XX  ", " XXXX "],
     "gravy": ["   XX ", "XXXXoX", "XoooXX", "XoooX ", " XXX  ", "XXXXX "],
+    "treelights": ["  X   ", " XoX  ", " XXX  ", "XoXXX ", "XXXoX ", "  X   "],
+    "cocoa": [" o o  ", "  o   ", "XXXXX ", "XoooXX", "XoooX ", " XXX  "],
+    "stockings": ["  XXX ", "  XoX ", "  XXX ", "  XXX ", "XXXXX ", "XXXX  "],
     "reefguard": ["  X   ", "X X X ", "XXXXX ", "XoXoX ", " XXX  ", "  X   "],
     "moonbubble": [" XXXX ", "Xo   X", "X o  X", "X    X", "X   oX", " XXXX "],
     "deepfeed": ["  oo  ", " o  o ", "  XX  ", " XooX ", " XooX ", "XXXXXX"],
@@ -1143,7 +1226,8 @@ UPGRADE_COL = {"tank": (120, 200, 255), "filter": (150, 160, 180), "hands": (250
                "infinity": (255, 180, 230), "autonest": (200, 170, 250),
                "rub": (255, 170, 210), "ghostglow": (170, 250, 190), "spooky": (235, 232, 240),
                "treats": (255, 160, 50), "harvestmoon": (246, 176, 86), "seconds": (226, 200, 150),
-               "gravy": (170, 110, 60), "reefguard": (240, 130, 150), "moonbubble": (200, 215, 255),
+               "gravy": (170, 110, 60), "treelights": (90, 210, 110), "cocoa": (170, 110, 70),
+               "stockings": (230, 60, 70), "reefguard": (240, 130, 150), "moonbubble": (200, 215, 255),
                "deepfeed": (90, 190, 170), "starfilter": (255, 235, 130), "voidpump": (140, 90, 220),
                "eternaltide": (90, 210, 250)}
 
@@ -1302,6 +1386,21 @@ def draw_visitor(surf, vid, x, y, right, t):
         pygame.draw.line(surf, pink, (x - 5 * d, y), (x - 8 * d, y - 1 + step))
         surf.set_at((x - 2, y + 2), pink)
         surf.set_at((x + 2, y + 2), pink)
+    elif vid == "penguin":
+        blk, wht, beak = (30, 34, 46), (245, 246, 250), (250, 160, 40)
+        wob = (step * 2 - 1) if step else 0
+        pygame.draw.ellipse(surf, blk, (x - 3, y - 9, 6, 9))
+        pygame.draw.ellipse(surf, wht, (x - 2 + d, y - 7, 4, 6))
+        surf.set_at((x + d, y - 8), (255, 255, 255))
+        surf.set_at((x + d + (1 if d > 0 else 0), y - 8), (10, 10, 14))
+        surf.set_at((x + 3 * d, y - 7), beak)
+        surf.set_at((x + 4 * d, y - 7), beak)
+        surf.set_at((x - 1, y), beak)
+        surf.set_at((x + 1, y), beak)
+        surf.set_at((x - 3 * d, y - 4 + wob), blk)                               # flapping flipper
+        pygame.draw.line(surf, (220, 40, 50), (x - 2, y - 10), (x + 2, y - 10))   # a red woolly hat
+        surf.set_at((x - 1, y - 11), (220, 40, 50))
+        surf.set_at((x - 2 * d, y - 12), (250, 250, 250))
     elif vid == "diver":
         suit, helm, glass = (230, 150, 40), (200, 200, 210), (120, 200, 230)
         pygame.draw.rect(surf, suit, (x - 3, y - 3, 6, 5))                      # body
@@ -1316,6 +1415,44 @@ def draw_visitor(surf, vid, x, y, right, t):
         pygame.draw.line(surf, (255, 215, 80), (x + 4 * d - 2, y + 2), (x + 4 * d + 2, y + 2))
         if step:
             surf.set_at((x + 3 * d, y - 8), (200, 235, 255))                    # air bubbles
+
+
+def draw_present(surf, x, y, col):
+    """a little wrapped present sitting with its bottom on row y"""
+    pygame.draw.rect(surf, col, (x - 2, y - 4, 5, 4))
+    rib = (255, 230, 120)
+    pygame.draw.line(surf, rib, (x, y - 4), (x, y - 1))
+    pygame.draw.line(surf, rib, (x - 2, y - 3), (x + 2, y - 3))
+    surf.set_at((x - 1, y - 5), rib)
+    surf.set_at((x + 1, y - 5), rib)
+
+
+def draw_sleigh(surf, x, y, right, t):
+    """Santa's sleigh and a reindeer, flying along the top of the tank"""
+    x, y = int(x), int(y)
+    d = 1 if right else -1
+    red, gold = (210, 40, 50), (240, 200, 70)
+    pygame.draw.rect(surf, red, (x - 4, y - 2, 8, 3))
+    pygame.draw.line(surf, gold, (x - 5, y + 2), (x + 5, y + 2))
+    surf.set_at((x + 5 * d, y + 1), gold)
+    pygame.draw.rect(surf, (230, 40, 50), (x - 2 * d - 1, y - 5, 3, 3))           # Santa
+    surf.set_at((x - 2 * d, y - 6), (250, 250, 250))
+    surf.set_at((x - 2 * d + d, y - 4), (250, 220, 200))
+    for k, col in enumerate(((60, 200, 90), (80, 140, 255), (255, 220, 60))):      # the sack of presents
+        surf.set_at((x - 3 * d + k * d, y - 3), col)
+    rx = x + 11 * d                                                                  # reindeer
+    leg = int(t * 8) % 2
+    pygame.draw.line(surf, (140, 90, 50), (rx - 2, y - 1), (rx + 2, y - 1))
+    pygame.draw.line(surf, (140, 90, 50), (rx - 2, y), (rx + 2, y))
+    surf.set_at((rx + 3 * d, y - 2), (140, 90, 50))
+    surf.set_at((rx + 4 * d, y - 2), (255, 40, 40) if int(t * 4) % 2 else (255, 140, 140))   # a red nose
+    surf.set_at((rx + 2 * d, y - 4), (200, 160, 110))
+    surf.set_at((rx + 3 * d, y - 5), (200, 160, 110))
+    surf.set_at((rx - 2, y + 1 + leg), (110, 70, 40))
+    surf.set_at((rx + 2, y + 2 - leg), (110, 70, 40))
+    pygame.draw.line(surf, (200, 180, 140), (x + 5 * d, y - 1), (rx - 2 * d, y - 1))
+    if int(t * 10) % 2:
+        surf.set_at((x - 6 * d, y + int(t * 7) % 3), (255, 250, 200))               # sparkle trail
 
 
 def draw_feast(surf, fid, x, y, frac, t):
@@ -1345,6 +1482,41 @@ def draw_feast(surf, fid, x, y, frac, t):
             for dx in (-7, -3, 1, 5):
                 D.line(surf, (235, 228, 210), (x + dx, y - 1), (x + dx + 1, y - 9))
             D.line(surf, (235, 228, 210), (x - 9, y - 4), (x + 9, y - 4))
+    elif fid == "xmasroast":
+        meat, shine, dark_ = (170, 96, 50), (214, 144, 84), (120, 66, 30)
+        if frac > 0.2:
+            w = 16 + int(frac * 14)
+            h = 9 + int(frac * 9)
+            top = y - 2 - h
+            D.ellipse(surf, dark_, (x - w // 2 - 1, top - 1, w + 2, h + 2))
+            D.ellipse(surf, meat, (x - w // 2, top, w, h))
+            D.ellipse(surf, shine, (x - w // 3, top + 2, w // 2, h // 3))
+            if frac > 0.5:                                                       # holly on top
+                D.circle(surf, (40, 140, 60), (x - 2, top), 2)
+                D.circle(surf, (40, 140, 60), (x + 2, top), 2)
+                D.circle(surf, (220, 30, 40), (x, top - 1), 1)
+            for dx, col in ((-w // 2 - 3, (90, 170, 70)), (w // 2 + 3, (250, 150, 50))):   # sprouts and carrots
+                D.circle(surf, col, (x + dx, y - 3), 2)
+        else:
+            for dx in (-6, -2, 2, 6):
+                D.line(surf, (235, 228, 210), (x + dx, y - 1), (x + dx, y - 6))
+    elif fid == "cookies":
+        icing = ((250, 250, 255), (255, 120, 140), (120, 220, 140), (255, 220, 90))
+        spots = [(-12, -3), (-4, -3), (4, -3), (12, -3), (-8, -7), (0, -7), (8, -7), (-4, -11), (4, -11), (0, -14)]
+        n = max(1, int(frac * len(spots) + 0.99))
+        for i, (dx, dy) in enumerate(spots[:n]):
+            D.circle(surf, (214, 150, 80), (x + dx, y + dy), 3)
+            D.circle(surf, icing[i % 4], (x + dx, y + dy), 1)
+    elif fid == "gingervillage":
+        houses = [(-13, 0), (-4, 1), (5, 0), (13, 1), (-9, 2), (9, 2)]
+        n = max(1, int(frac * len(houses) + 0.99))
+        for i, (dx, k) in enumerate(houses[:n]):
+            hx, hh = x + dx, 6 + k * 2
+            D.rect(surf, (170, 104, 52), (hx - 3, y - 2 - hh, 7, hh))
+            D.polygon(surf, (250, 250, 255), [(hx - 4, y - 2 - hh), (hx, y - 6 - hh), (hx + 4, y - 2 - hh)])
+            surf.set_at((hx, y - 4), (110, 60, 30))
+            surf.set_at((hx, y - 3), (110, 60, 30))
+            surf.set_at((hx - 2, y - hh), ((230, 50, 70), (80, 200, 90), (255, 210, 60))[i % 3])
     elif fid == "pie":
         crust, fill, cream = (214, 164, 90), (226, 120, 40), (250, 245, 230)
         slices = max(1, int(frac * 8 + 0.99))

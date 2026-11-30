@@ -6,6 +6,7 @@ import random
 import time
 
 from .data import SPAWN_MIN, PEARL_BASE, PEARL_STEP
+from .data import ADVENT_DAYS, ADVENT_SECS, ADVENT_STEP, ADVENT_BIG_SECS
 from .data import MORPHS, MORPHS_BY_ID, MORPH_INDEX
 from .data import (SPECIES, SPECIES_BY_ID, FOODS_BY_ID, TOYS, TOYS_BY_ID, UPGRADES_BY_ID, CLUTCHES_BY_ID,
                    THEMES_BY_ID, SHINY_CHANCE, PEARL_TREE_BY_ID, GOLDEN_EGG_SHINY,
@@ -26,13 +27,13 @@ def new_state(keep=None):
         version=SAVE_VERSION, bubbles=0.0, earned_run=0.0, earned_total=0.0,
         pearls=0, spawns=0, fish=[], next_uid=1, upgrades={}, toys={}, dex=[], jar=0.0, eggs=[],
         themes=["classic"], theme="classic", shinies=[], tree={}, pending=[], spots={}, mystery=0, seasonal_owned=[],
-        friends=[], online=None,
+        friends=[], online=None, advent={},
         buffs={}, chill=False, settings=default_settings(), last_time=time.time(),
         stats=dict(pets=0, pops=0, fed=0, playtime=0.0),
     )
     if keep:
         for k in ("pearls", "spawns", "dex", "settings", "stats", "earned_total", "themes", "theme", "shinies",
-                  "tree", "spots", "mystery", "seasonal_owned", "tank_name", "friends", "online", "morphs_seen"):
+                  "tree", "spots", "mystery", "seasonal_owned", "tank_name", "friends", "online", "morphs_seen", "advent"):
             if k in keep:
                 s[k] = keep[k]
         # pearl tree perks that shape a new season
@@ -181,6 +182,77 @@ def season_items(s, season):
 def active_seasons(s):
     """holidays that get their own Shop tab: only the one that's on right now"""
     return [se for se in SEASONS if in_season(se) and any(season_items(s, se).values())]
+
+
+def visitors_now():
+    """the usual guests, plus holiday ones while their holiday is on"""
+    from .data import VISITORS
+    return [v for v in VISITORS if not v.get("season") or in_season(v["season"])]
+
+
+def event_kinds():
+    """surprise events that can happen today (Santa's sleigh only comes at Christmas)"""
+    from .data import EVENTS, EVENT_SEASON
+    return [(e, w) for e, w in EVENTS if e not in EVENT_SEASON or in_season(EVENT_SEASON[e])]
+
+
+def gift_mult(s):
+    """Stocking Stuffers: bigger gifts from visitors and presents"""
+    return 1 + 0.6 * ulv(s, "stockings")
+
+
+def advent_year(day=None):
+    """which Christmas a date belongs to (Jan 1-6 still counts as last year's)"""
+    d = day or today()
+    return d.year if d.month >= 11 else d.year - 1
+
+
+def advent_today(day=None):
+    """the newest door you may open: 0 before Dec 1, 1-25 in December, 25 after Christmas, None off-season"""
+    d = day or today()
+    if not in_season("christmas", d):
+        return None
+    if d.month == 11:
+        return 0
+    if d.month == 12:
+        return min(ADVENT_DAYS, d.day)
+    return ADVENT_DAYS
+
+
+def advent_opened(s, day=None):
+    a = s.get("advent") or {}
+    if a.get("year") != advent_year(day):
+        return []
+    return list(a.get("opened", []))
+
+
+def advent_ready(s, day=None):
+    """doors you can open right now (missed ones too)"""
+    top = advent_today(day)
+    if not top:
+        return []
+    done = set(advent_opened(s, day))
+    return [n for n in range(1, top + 1) if n not in done]
+
+
+def advent_reward(s, n):
+    secs = ADVENT_BIG_SECS if n == ADVENT_DAYS else ADVENT_SECS + ADVENT_STEP * n
+    return max(50.0, income(s) * secs) * gift_mult(s)
+
+
+def advent_open(s, n, day=None):
+    """open door n: returns the scales it gave (0 if it can't be opened)"""
+    if n not in advent_ready(s, day):
+        return 0.0
+    yr = advent_year(day)
+    a = s.get("advent") or {}
+    if a.get("year") != yr:
+        a = dict(year=yr, opened=[])
+    a["opened"] = sorted(set(a.get("opened", [])) | {n})
+    s["advent"] = a
+    amt = advent_reward(s, n)
+    earn(s, amt)
+    return amt
 
 
 def theme_visible(s, tid):
@@ -370,6 +442,7 @@ def global_mult(s):
     m *= 1 + PEARL_BONUS * tlv(s, "gills")
     m *= 1 + 0.10 * ulv(s, "ghostglow")
     m *= 1 + 0.10 * ulv(s, "harvestmoon")
+    m *= 1 + 0.10 * ulv(s, "treelights")
     m *= 1 + 0.25 * ulv(s, "reefguard")
     m *= 1 + 0.25 * ulv(s, "starfilter")
     m *= 1 + 0.5 * ulv(s, "eternaltide")
@@ -709,7 +782,7 @@ def feast_cost(s, f):
 
 
 def feast_cooldown(s, f):
-    return f["cooldown"] * 0.85 ** ulv(s, "gravy") * 0.9 ** tlv(s, "pantry")
+    return f["cooldown"] * 0.85 ** ulv(s, "gravy") * 0.85 ** ulv(s, "cocoa") * 0.9 ** tlv(s, "pantry")
 
 
 def feast_bites(s, f):
