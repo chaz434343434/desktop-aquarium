@@ -27,6 +27,7 @@ BRANCHES = {
     "shiny": ("Shine", (255, 150, 220), ("...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#...")),
     "tender": ("Care", (255, 140, 130), (".##.##.", "#######", "#######", "#######", ".#####.", "..###..", "...#...")),
     "curious": ("Wonder", (190, 150, 255), (".#####.", "##...##", "....##.", "...##..", "...#...", ".......", "...#...")),
+    "holly": ("Christmas", (240, 50, 60), ("...#...", "..###..", ".#####.", "..###..", ".#####.", "#######", "...#...")),
 }
 SPRING_ICON = ("...#...", "..###..", ".#####.", "#######", "#######", ".#####.", "..###..")
 
@@ -365,7 +366,8 @@ class RingTree:
         rect = hit.clip(self.canvas)
         if rect.w > 0 and rect.h > 0:
             ui.hits.append((rect, lambda i=nid: self.select(i)))
-            cost = "Maxed out" if st == "max" else f"Next level: {E.tree_cost(s, nid)} pearls"
+            cost = ("Maxed out" if st == "max" else "Only for sale at Christmas" if st == "season"
+                    else f"Next level: {E.tree_cost(s, nid)} pearls")
             ui.tips.append((rect, [n["name"], f"Lv {lv}/{n['max']}", n["desc"], cost]))
         return hov
 
@@ -445,6 +447,10 @@ class RingTree:
         by = rr.bottom - 48
         if st == "max":
             ui.button(scr, (x, by, w, 36), "Maxed out!", lambda: None, enabled=False, col=(120, 100, 40))
+            return
+        if st == "season":
+            ui.text(scr, "Only for sale at Christmas", ui.f_norm, (255, 170, 170), (x, by - 28))
+            ui.button(scr, (x, by, w, 36), "Come back at Christmas", lambda: None, enabled=False, col=(120, 100, 190))
             return
         cost = E.tree_cost(s, nid)
         ui.text(scr, f"Costs {cost} pearl{'s' if cost != 1 else ''}", ui.f_norm,

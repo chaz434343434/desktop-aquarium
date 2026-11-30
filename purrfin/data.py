@@ -1167,6 +1167,39 @@ PEARL_TREE += [  # 1.9: the tree grew. Mostly handy things rather than raw scale
     dict(id="breeder", name="Breeder Ring", max=5, cost=8, grow=6, req="hunter",
          desc="New catfish cost 3% less per level"),
 ]
+PEARL_TREE += [  # 1.19: more handy rings at the ends of the branches (none of them raw scales, to keep the pacing)
+    dict(id="magpie", name="Magpie Ring", max=3, cost=6, grow=4, req="giftbag",
+         desc="Golden bubbles find a Mystery Egg 25% more often per level"),
+    dict(id="hatchling", name="Hatchling Ring", max=3, cost=5, grow=3, req="yolk",
+         desc="Hatched babies grow up 20% faster per level"),
+    dict(id="sprout", name="Sprout Ring", max=3, cost=6, grow=4, req="savings",
+         desc="New seasons start with Plants +2 per level"),
+    dict(id="echo", name="Echo Ring", max=4, cost=6, grow=4, req="froth",
+         desc="Bubbles left at the surface collect +15% more per level"),
+    dict(id="feastring", name="Feast Ring", max=3, cost=6, grow=4, req="pantry",
+         desc="Holiday feasts last 20% longer per level"),
+    dict(id="cuddle", name="Cuddle Ring", max=3, cost=6, grow=4, req="longscratch",
+         desc="A fish that swims over to be petted pays +1x more per level"),
+    dict(id="storm", name="Storm Ring", max=4, cost=4, grow=3, req="curious",
+         desc="Bubble storms and golden moments last 25% longer per level"),
+    dict(id="treasure", name="Treasure Ring", max=3, cost=8, grow=6, req="storm",
+         desc="The Treasure Diver brings a Mystery Egg 15% more often per level"),
+]
+# Christmas rings: their own branch, only for sale at Christmas. Rings you've bought are yours for good.
+PEARL_TREE += [
+    dict(id="holly", name="Holly Ring", max=5, cost=2, grow=1, req=None, season="christmas",
+         desc="Presents are worth +30% more per level"),
+    dict(id="adventring", name="Advent Ring", max=3, cost=4, grow=3, req="holly", season="christmas",
+         desc="Advent calendar doors give +50% more per level"),
+    dict(id="sleighbell", name="Sleigh Bell Ring", max=3, cost=5, grow=3, req="holly", season="christmas",
+         desc="Santa's sleigh drops +1 present per level, and comes a bit more often"),
+    dict(id="snowflake", name="Snowflake Ring", max=5, cost=4, grow=3, req="adventring", season="christmas",
+         desc="Snowflake bubbles in Winter Wonderland are worth +25% more per level"),
+    dict(id="giftwrap", name="Gift Wrap Ring", max=3, cost=8, grow=6, req="snowflake", season="christmas",
+         desc="Presents hold a Mystery Egg 30% more often per level"),
+    dict(id="northstar", name="North Star Ring", max=2, cost=20, grow=20, req="sleighbell", season="christmas",
+         desc="Holiday catfish earn 3x your best catfish (4x at level 2) instead of 2x"),
+]
 PEARL_TREE_BY_ID = {n["id"]: n for n in PEARL_TREE}
 
 

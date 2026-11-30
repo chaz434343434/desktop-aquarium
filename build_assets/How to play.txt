@@ -1,4 +1,4 @@
-DESKTOP AQUARIUM  (version 1.18.2)
+DESKTOP AQUARIUM  (version 1.19.0)
 A cozy catfish aquarium that lives at the bottom of your screen.
 
 STARTING IT
@@ -87,9 +87,11 @@ THE LONG GAME
   - Shop > Spawning: once you've earned enough scales, start a Spawning Season. You lose your
     fish and upgrades, collect pearls (the more you earned, the more you get), and spend them on
     the Ring Tree (the Rings button). Its rings last forever.
-  - The Ring Tree has six branches growing out from the Spring. You can only see a ring once
+  - The Ring Tree has seven branches growing out from the Spring. You can only see a ring once
     you've bought the one before it, so buy one to find out where that branch goes. Drag to
     look around, scroll to zoom, and click a ring to see what it does.
+  - The red Christmas branch (6 rings: presents, the advent calendar, Santa's sleigh,
+    snowflakes and holiday catfish) is only for sale at Christmas. Rings you buy stay yours.
   - There are 110 catfish to collect, including the Blue Channel Catfish, drawn by a friend.
     The last one is the Infinity Catfish. Prices count up through names like Dc (decillion),
     Vg (vigintillion), Tg (trigintillion) all the way to Ce (centillion).

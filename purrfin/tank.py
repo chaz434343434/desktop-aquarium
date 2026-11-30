@@ -504,7 +504,7 @@ class Tank:
 
     def start_sleigh(self):
         d = random.choice((-1, 1))
-        self.sleigh = dict(x=self.w + 14.0 if d < 0 else -14.0, d=d, left=SLEIGH_PRESENTS,
+        self.sleigh = dict(x=self.w + 14.0 if d < 0 else -14.0, d=d, left=SLEIGH_PRESENTS + E.tlv(self.state, "sleighbell"),
                            drop_t=random.uniform(0.5, 1.5))
 
     def present_at(self, x, y):

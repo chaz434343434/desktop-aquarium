@@ -43,6 +43,8 @@ def new_state(keep=None):
             s["bubbles"] = 1000.0 * 20 ** (hs - 1) * 10 ** tlv(s, "savings")
         if tlv(s, "seasoned"):
             s["upgrades"]["filter"] = 3 * tlv(s, "seasoned")
+        if tlv(s, "sprout"):
+            s["upgrades"]["plants"] = 2 * tlv(s, "sprout")
         if tlv(s, "keeptoys"):
             s["toys"] = {k: dict(v) for k, v in keep.get("toys", {}).items()}
     add_fish(s, "sunflower", name="Sunny", shiny=False, morph="")
@@ -75,6 +77,8 @@ def tree_state(s, nid):
         return "max"
     if n["req"] and tlv(s, n["req"]) < 1:
         return "locked"
+    if n.get("season") and not in_season(n["season"]):
+        return "season"
     return "ok" if s["pearls"] >= tree_cost(s, nid) else "poor"
 
 
@@ -190,10 +194,16 @@ def visitors_now():
     return [v for v in VISITORS if not v.get("season") or in_season(v["season"])]
 
 
-def event_kinds():
+def event_kinds(s=None):
     """surprise events that can happen today (Santa's sleigh only comes at Christmas)"""
     from .data import EVENTS, EVENT_SEASON
-    return [(e, w) for e, w in EVENTS if e not in EVENT_SEASON or in_season(EVENT_SEASON[e])]
+    return [(e, w * (1 + 0.25 * tlv(s, "sleighbell") if e == "sleigh" else 1) if s else w)
+            for e, w in EVENTS if e not in EVENT_SEASON or in_season(EVENT_SEASON[e])]
+
+
+def present_mult(s):
+    """presents (Twinkle Catfish, Santa's sleigh): Stocking Stuffers and the Holly Ring"""
+    return gift_mult(s) * (1 + 0.3 * tlv(s, "holly"))
 
 
 def gift_mult(s):
@@ -237,7 +247,7 @@ def advent_ready(s, day=None):
 
 def advent_reward(s, n):
     secs = ADVENT_BIG_SECS if n == ADVENT_DAYS else ADVENT_SECS + ADVENT_STEP * n
-    return max(50.0, income(s) * secs) * gift_mult(s)
+    return max(50.0, income(s) * secs) * gift_mult(s) * (1 + 0.5 * tlv(s, "adventring"))
 
 
 def advent_open(s, n, day=None):
@@ -410,7 +420,7 @@ def tick_growth(s, dt):
     done = []
     for f in s["fish"]:
         if f.get("grow"):
-            f["grow"] = max(0.0, f["grow"] - dt)
+            f["grow"] = max(0.0, f["grow"] - dt * (1 + 0.2 * tlv(s, "hatchling")))
             if f["grow"] <= 0:
                 del f["grow"]
                 done.append(f)
@@ -421,7 +431,8 @@ def fish_rate(s, f):
     sp = SPECIES_BY_ID[f["sp"]]
     shiny = 2.0 * (1 + 0.2 * tlv(s, "shimmer")) if f.get("shiny") else 1.0
     young = 0.25 + 0.75 * growth(f)      # babies earn more as they grow
-    base = sp["rate"] * sp["best_mult"] * best_regular_rate(s) if sp.get("season") else sp["rate"]
+    base = (sp["rate"] * (sp["best_mult"] + tlv(s, "northstar")) * best_regular_rate(s) if sp.get("season")
+            else sp["rate"])
     return (base * level_mult(f["lv"]) * happy_mult(s, f["happy"]) * hunger_mult(f["full"]) * shiny
             * young * morph_mult(f))
 
@@ -786,7 +797,7 @@ def feast_cooldown(s, f):
 
 
 def feast_bites(s, f):
-    return int(f["bites"] * (1 + 0.25 * ulv(s, "seconds")))
+    return int(f["bites"] * (1 + 0.25 * ulv(s, "seconds")) * (1 + 0.2 * tlv(s, "feastring")))
 
 
 # ---------------------------------------------------------------- mutations

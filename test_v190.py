@@ -55,10 +55,10 @@ def press(g, rect_pos):
 
 # ---- the shape of the tree
 ids = [n["id"] for n in PEARL_TREE]
-check("42 rings", len(PEARL_TREE) == 42)
+check("56 rings", len(PEARL_TREE) == 56)
 check("ids are unique", len(set(ids)) == len(ids))
 check("every link goes to a real ring", all(n["req"] in (None, *ids) for n in PEARL_TREE))
-check("six branches", set(RT.KIDS[None]) == set(RT.BRANCHES) and len(RT.BRANCHES) == 6)
+check("seven branches", len(RT.BRANCHES) == 7 and set(RT.BRANCHES) == set(RT.KIDS[None]))
 check("it really branches", sum(1 for k in RT.KIDS if k and len(RT.KIDS[k]) > 1) >= 6)
 pts = RT.LAYOUT
 closest = min(math.dist(pts[a], pts[b]) for a, b in itertools.combinations(ids, 2))
@@ -84,7 +84,7 @@ check("branches never cross", not any(crossing(*a, *b) for a, b in itertools.com
 # ---- what a new player can see
 s = g.state
 vis = [i for i in ids if E.tree_visible(s, i)]
-check("a new player sees only the six first rings", set(vis) == set(RT.BRANCHES))
+check("a new player sees only the first ring of each branch", set(vis) == set(RT.BRANCHES))
 check("no Rings button before they've earned anything", "Rings" not in [t for t in []] and not s["pearls"])
 
 g.ui.open_rings()

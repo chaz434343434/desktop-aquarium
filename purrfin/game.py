@@ -246,18 +246,18 @@ class Game:
         if self.event_t > 0:
             return
         self.event_t = random.uniform(*EVENT_EVERY) / (1 + 0.1 * E.tlv(self.state, "curious"))
-        kinds = E.event_kinds()
+        kinds = E.event_kinds(s)
         self.start_event(random.choices([e for e, _ in kinds], weights=[w for _, w in kinds])[0])
 
     def start_event(self, kind):
         s = self.state
         if kind == "storm":
-            s["buffs"]["storm"] = 20.0
+            s["buffs"]["storm"] = 20.0 * (1 + 0.25 * E.tlv(s, "storm"))
             self.toast("A bubble storm! Pop as many bubbles as you can!", (170, 230, 255), 6)
             for _ in range(4):
                 self.tank.spawn_pop()
         elif kind == "golden":
-            s["buffs"]["golden"] = 12.0
+            s["buffs"]["golden"] = 12.0 * (1 + 0.25 * E.tlv(s, "storm"))
             self.toast("Golden moment! Every bubble is golden for a few seconds!", (255, 220, 110), 6)
         elif kind == "diver" and self.tank.visitor is None:
             self.tank.spawn_visitor(DIVER)
@@ -659,7 +659,7 @@ class Game:
         if self.visiting:
             return
         """bubbles left at the surface collect themselves at 30% value"""
-        val = E.pop_value(self.state) * (10 if p.golden else 1) * self.pop_mult(p) * 0.3
+        val = E.pop_value(self.state) * (10 if p.golden else 1) * self.pop_mult(p) * 0.3 * (1 + 0.15 * E.tlv(self.state, "echo"))
         E.earn(self.state, val)
         self.tank.float_text(p.x, p.y + 2, "+" + E.fmt(val), (190, 225, 250))
 
@@ -838,7 +838,7 @@ class Game:
         hm = E.hands_mult(s)
         reward = E.pet_reward(s, f)
         if actor.beg > 0:                      # it swam over to ask for this
-            reward *= CURIOUS_BONUS
+            reward *= CURIOUS_BONUS + E.tlv(s, "cuddle")
             actor.beg = 0.0
             actor.state, actor.timer = "wander", 0.5
             self.tank.float_text(actor.x, actor.y - 12, "Loved it!", (255, 160, 200))
@@ -868,7 +868,7 @@ class Game:
         self.tank.burst(p.x, p.y, (255, 230, 120) if p.golden else (210, 240, 255), 10 if p.golden else 6)
         self.tank.float_text(p.x, p.y - 4, "+" + E.fmt(val), (255, 230, 120) if p.golden else (210, 240, 255))
         self.sounds.play("golden" if p.golden else "pop", 0, self.now)
-        if p.golden and random.random() < MYSTERY_FROM_GOLDEN:
+        if p.golden and random.random() < MYSTERY_FROM_GOLDEN * (1 + 0.25 * E.tlv(s, "magpie")):
             self.found_mystery(p.x, p.y)
         if p.present:
             self.open_present(p.x, p.y, PRESENT_SECS)
@@ -876,7 +876,7 @@ class Game:
     def open_present(self, x, y, secs):
         """a present from the Twinkle Catfish or Santa's sleigh: a gift of scales, now and then a Mystery Egg"""
         s = self.state
-        amt = max(25.0, E.income(s) * secs) * E.gift_mult(s)
+        amt = max(25.0, E.income(s) * secs) * E.present_mult(s)
         E.earn(s, amt)
         st = s["stats"]
         st["presents"] = st.get("presents", 0) + 1
@@ -884,7 +884,7 @@ class Game:
         self.tank.burst(x, y - 3, (255, 120, 120), 10)
         self.tank.burst(x, y - 3, (120, 240, 140), 6)
         self.sounds.play("golden", 0, self.now)
-        if random.random() < MYSTERY_FROM_VISITOR:
+        if random.random() < MYSTERY_FROM_VISITOR * (1 + 0.3 * E.tlv(s, "giftwrap")):
             self.found_mystery(x, y)
         return amt
 
@@ -915,7 +915,8 @@ class Game:
         if p.skull or p.mint:
             return SKULL_POP_MULT
         th = self.state.get("theme")
-        return {"haunted": HAUNTED_POP_MULT, "harvest": HARVEST_POP_MULT, "winter": WINTER_POP_MULT}.get(th, 1)
+        winter = WINTER_POP_MULT * (1 + 0.25 * E.tlv(self.state, "snowflake"))
+        return {"haunted": HAUNTED_POP_MULT, "harvest": HARVEST_POP_MULT, "winter": winter}.get(th, 1)
 
     def found_mystery(self, x, y):
         s = self.state
@@ -1282,7 +1283,10 @@ class Game:
         self.tank.burst(v["x"], v["y"] - 3, (255, 230, 150), 12)
         self.tank.visitor = None
         self.toast(f"The {kind['name']} left you a gift: +{E.fmt(amt)} scales!", (255, 230, 150), 5)
-        if random.random() < kind.get("treasure", MYSTERY_FROM_VISITOR):
+        chance = kind.get("treasure", MYSTERY_FROM_VISITOR)
+        if kind.get("treasure"):
+            chance *= 1 + 0.15 * E.tlv(self.state, "treasure")
+        if random.random() < chance:
             self.found_mystery(v["x"], v["y"])
         self.sounds.play("golden", 0, self.now)
 
@@ -1944,6 +1948,8 @@ class Game:
             return self.deny(f"Unlock {PEARL_TREE_BY_ID[n['req']]['name']} first.")
         if st == "poor":
             return self.deny("Not enough pearls. Spawn again to earn more!")
+        if st == "season":
+            return self.deny("Christmas rings are only for sale at Christmas.")
         seen = {n["id"] for n in PEARL_TREE if E.tree_visible(self.state, n["id"])}
         if E.tree_buy(self.state, nid):
             new = [n["id"] for n in PEARL_TREE if E.tree_visible(self.state, n["id"]) and n["id"] not in seen]
