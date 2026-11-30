@@ -627,7 +627,7 @@ SEASONAL_SPECIES = [
          habitat="mid", speed=10, purrs=True, season="christmas",
          best_mult=2.0, cost_secs=900, cost_min=300,
          blurb="Striped like a peppermint stick. Blows peppermint bubbles worth 3x!"),
-    dict(id="twinkle", name="Twinkle Catfish", shape="cory", size=(14, 9),
+    dict(id="twinkle", name="Twinkle Catfish", shape="cory", size=(16, 10),
          body=(60, 205, 105), belly=(160, 245, 170), fin=(255, 232, 60),
          pattern="twinkle", pat=(24, 110, 56), tail="round", barbel=3,
          habitat="bottom", speed=9, purrs=True, season="christmas",

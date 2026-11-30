@@ -172,22 +172,34 @@ def build_fish(sp, frame):
         for p in keys:
             if ((p[0] + p[1]) // 2) % 3 == 0:
                 body[p] = pat
-    elif pattern == "twinkle":           # two strings of Christmas lights wound round it; they swap colour as it swims
-        bulbs = ((255, 40, 40), (40, 255, 90), (255, 240, 30), (60, 180, 255), (255, 80, 235), (255, 150, 30))
-        for strand, (base, amp, ph) in enumerate(((0.3, 0.16, 0.0), (0.68, 0.16, 2.2))):
-            wire = {}
-            for p in keys:
-                wy = base + amp * math.sin(p[0] * 0.7 + ph)
-                if abs(vmap[p] - wy) < 0.08 and tmap[p] < 0.9:
-                    body[p] = pat
-                    wire.setdefault(p[0], []).append(p[1])
-            for k, x in enumerate(sorted(wire)):
-                if k % 2 == strand % 2:
-                    col = bulbs[(k // 2 + strand * 3 + frame * 2) % len(bulbs)]
-                    y = max(wire[x])
-                    for q in ((x, y), (x, y + 1), (x + 1, y)):
-                        if q in body:
-                            body[q] = col
+    elif pattern == "twinkle":
+        # a string of Christmas lights zigzagging along its side from tail to eye, with a bulb at every
+        # corner (evenly spaced, alternating high and low), in a fixed colour order that swaps as it swims
+        bulbs = ((255, 40, 40), (255, 255, 255), (255, 240, 30), (60, 170, 255), (255, 80, 235), (255, 150, 30))
+        cols = {}
+        for p in keys:
+            cols.setdefault(p[0], []).append(p)
+        eye_x = ox + int(L * 0.82)
+        xs = [x for x in sorted(cols) if 0.04 <= tmap[cols[x][0]] and x <= eye_x - 2]
+
+        def at(x, v):
+            return min(cols[x], key=lambda q: abs(vmap[q] - v))
+
+        corners = []
+        for k, x in enumerate(xs[::2]):
+            corners.append(at(x, 0.3 if k % 2 == 0 else 0.6))
+        for a_, b_ in zip(corners, corners[1:]):           # the wire between corners
+            for x in range(a_[0] + 1, b_[0]):
+                f = (x - a_[0]) / (b_[0] - a_[0])
+                y = round(a_[1] + (b_[1] - a_[1]) * f)
+                if (x, y) in body:
+                    body[(x, y)] = pat
+        for k, q in enumerate(corners):                    # each bulb hangs off the wire: 2 pixels, lit tip
+            col = bulbs[(k + frame * 3) % len(bulbs)]
+            body[q] = col
+            tip = (q[0], q[1] - 1 if k % 2 == 0 else q[1] + 1)
+            if tip in body:
+                body[tip] = light(col, 0.25)
     elif pattern == "rainbow":
         for p in keys:
             r, g_, b = colorsys.hsv_to_rgb((tmap[p] * 0.9 + vmap[p] * 0.15) % 1.0, 0.45 + 0.2 * (vmap[p] < 0.6), 1.0)
@@ -318,9 +330,9 @@ def build_fish(sp, frame):
         for k in range(3):
             surf.set_at((nx - k, int(cy - hh * 0.55) - (k % 2)), (*light(sp["body"], 0.5), 255))
 
-    if pattern in ("golden", "moon", "galaxy", "rainbow", "prism", "opal", "spectrum", "twinkle"):
+    if pattern in ("golden", "moon", "galaxy", "rainbow", "prism", "opal", "spectrum"):
         sp_rng = random.Random(sp["id"] + str(frame))
-        for _ in range(5 if pattern in ("prism", "spectrum", "twinkle") else 3):
+        for _ in range(5 if pattern in ("prism", "spectrum") else 3):
             p = sp_rng.choice(keys)
             surf.set_at(p, (255, 255, 240, 255))
     return surf, (ox + L / 2, cy)

@@ -1,4 +1,4 @@
-DESKTOP AQUARIUM  (version 1.18.1)
+DESKTOP AQUARIUM  (version 1.18.2)
 A cozy catfish aquarium that lives at the bottom of your screen.
 
 STARTING IT
