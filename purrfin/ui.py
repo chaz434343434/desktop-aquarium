@@ -4,6 +4,7 @@ import time
 
 import pygame
 
+from . import cc_promo
 from . import economy as E
 from . import sprites
 from .ringtree import RingTree
@@ -1878,6 +1879,14 @@ class UI:
         rows = (len(SPECIES) + cols - 1) // cols
         return y - y0 + rows * 106
 
+    def close_promo(self):
+        self.promo_closed = True
+        try:
+            os.makedirs(os.path.dirname(cc_promo.DISMISSED), exist_ok=True)
+            open(cc_promo.DISMISSED, "w").close()
+        except OSError:
+            pass
+
     def tab_settings(self, scr, view, y):
         g = self.g
         st = g.state["settings"]
@@ -1952,6 +1961,13 @@ class UI:
                 ustate = "no update source set"
             self.text(scr, f"v{VERSION}  {ustate}", self.f_small, DIM, (X + 392, y + 6))
             y += 36
+            if cc_promo.wanted() and not getattr(self, "promo_closed", False):   # only without the launcher
+                label("More games")
+                self.button(scr, (X, y, 210, 28), "Get CC Game Launcher", lambda: cc_promo.webbrowser.open(cc_promo.PAGE),
+                            col=NAV, tip=["CC Game Launcher (optional)", "All the CC games in one place, without",
+                                          "finding and downloading each one yourself"])
+                self.button(scr, (X + 220, y, 90, 28), "Not now", self.close_promo, col=NAV)
+                y += 36
         if g.web:                         # the save lives in this browser: a code to keep it safe
             label("Backup")
             self.button(scr, (X, y, 200, 28), "Copy backup code", g.copy_backup, col=GOOD,
