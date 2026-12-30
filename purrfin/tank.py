@@ -7,7 +7,7 @@ import pygame
 
 from . import sprites
 from .data import (SPECIES_BY_ID, TOYS, TOYS_BY_ID, CLUTCHES_BY_ID, THEMES_BY_ID, VISITORS, VISIT_EVERY,
-                   SKULL_POP_EVERY, CURIOUS_EVERY, CURIOUS_TIME, LIGHTS_BY_ID, PRESENT_EVERY, SLEIGH_PRESENTS)
+                   SKULL_POP_EVERY, CURIOUS_EVERY, CURIOUS_TIME, LIGHTS_BY_ID, PRESENT_EVERY, SLEIGH_PRESENTS, FIREWORKS)
 from . import economy as E
 from .sprites import lerp, dark, light
 
@@ -39,12 +39,13 @@ class Food:
 
 
 class PopBubble:
-    def __init__(self, x, y, golden=False, skull=False, mint=False, present=False):
+    def __init__(self, x, y, golden=False, skull=False, mint=False, present=False, party=False):
         self.x, self.y = x, y
         self.golden = golden
         self.skull = skull          # from the Pumpkin Catfish: worth 3x
         self.mint = mint            # peppermint, from the Candy Cane Catfish: worth 3x too
         self.present = present      # from the Twinkle Catfish: a gift inside
+        self.party = party          # from the Firework Catfish and fireworks shows: worth 3x
         self.r = 4 if golden else 3
         self.vy = random.uniform(-5, -3.5)
         self.phase = random.uniform(0, 6.28)
@@ -325,6 +326,9 @@ class Tank:
         self.xmas_lights = []     # Winter Wonderland: (x, y, colour index) bulbs along the top
         self.sleigh = None        # Santa's sleigh: dict(x, d, left, drop_t)
         self.presents = []        # dropped presents: dict(x, y, vy, settled, life, col)
+        self.rockets = []         # fireworks on their way up: dict(x, y, top, vy, col, bubble)
+        self.show = [0, 0.0, True]        # a fireworks show: rockets left, seconds to the next, leave bubbles?
+        self.sky_t = 2.0          # Midnight City: seconds to the next background firework
         self.surface = pygame.Surface((self.w, self.h))
         self.build_static()
         self.sync()
@@ -381,6 +385,8 @@ class Tank:
         self.xmas_lights = []
         if th["id"] == "winter":
             self.build_winter(bg, rng)
+        if th["id"] == "midnight":
+            self.build_midnight(bg, rng)
         if th["id"] == "haunted":
             self.build_haunted(bg, rng)
         elif th["id"] == "harvest":
@@ -485,6 +491,67 @@ class Tank:
             bg.set_at((x, y), (30, 60, 40))
             bg.set_at((x + 3, y + (0 if i % 2 else 1)), (30, 60, 40))
             self.xmas_lights.append((x, y + 1, i))
+
+    def build_midnight(self, bg, rng):
+        """a city skyline with lit windows, stars and a moon"""
+        w, sy = self.w, self.sand_y
+        for _ in range(w // 5):
+            bg.set_at((rng.randint(3, w - 4), rng.randint(WATER_TOP + 2, sy - 22)),
+                      rng.choice(((255, 255, 255), (190, 200, 255), (255, 235, 180))))
+        pygame.draw.circle(bg, (255, 248, 214), (w - 20, WATER_TOP + 9), 5)
+        pygame.draw.circle(bg, (236, 224, 184), (w - 22, WATER_TOP + 8), 1)
+        x = 2
+        while x < w - 3:
+            bw, bh = rng.randint(8, 14), rng.randint(10, 24)
+            bw = min(bw, w - 2 - x)
+            wall = rng.choice(((36, 30, 84), (44, 36, 98), (30, 26, 72)))
+            pygame.draw.rect(bg, wall, (x, sy - bh, bw, bh))
+            pygame.draw.line(bg, light(wall, 0.2), (x, sy - bh), (x + bw - 1, sy - bh))
+            if rng.random() < 0.3:
+                pygame.draw.line(bg, wall, (x + bw // 2, sy - bh - 4), (x + bw // 2, sy - bh))
+                bg.set_at((x + bw // 2, sy - bh - 5), (255, 80, 90))
+            for wy in range(sy - bh + 2, sy - 1, 3):
+                for wx in range(x + 2, x + bw - 1, 3):
+                    if rng.random() < 0.6:
+                        bg.set_at((wx, wy), rng.choice(((255, 220, 110), (255, 240, 170), (120, 220, 255), (255, 150, 220))))
+            x += bw + rng.randint(0, 3)
+
+    PARTY_COLS = ((255, 70, 90), (255, 220, 50), (80, 255, 130), (70, 200, 255), (255, 100, 235), (255, 160, 50),
+                  (170, 120, 255))
+
+    def start_fireworks(self, n=FIREWORKS, bubbles=True):
+        self.show = [n, 0.2, bubbles]
+
+    def launch(self, bubble):
+        top = random.uniform(WATER_TOP + 10, WATER_TOP + 10 + max(4, (self.sand_y - WATER_TOP) * 0.35))
+        self.rockets.append(dict(x=random.uniform(16, max(17, self.w - 16)), y=float(self.sand_y - 2), top=top, vy=48.0,
+                                 col=random.choice(self.PARTY_COLS), bubble=bubble))
+
+    def update_fireworks(self, dt):
+        show = self.show
+        if show[0] > 0:
+            show[1] -= dt
+            if show[1] <= 0:
+                show[0] -= 1
+                show[1] = random.uniform(0.5, 1.1)
+                self.launch(show[2])
+        if self.state.get("theme") == "midnight":
+            self.sky_t -= dt
+            if self.sky_t <= 0:
+                self.sky_t = random.uniform(5, 10)
+                self.launch(False)
+        for r in list(self.rockets):
+            r["y"] -= r["vy"] * dt
+            if r["y"] <= r["top"]:
+                self.rockets.remove(r)
+                other = random.choice(self.PARTY_COLS)
+                for ring, (speed, n) in enumerate(((17, 16), (9, 8))):
+                    for k in range(n):
+                        a = k * 6.283 / n + ring * 0.2
+                        self.parts.append(Particle("fw", r["x"], r["y"], math.cos(a) * speed, math.sin(a) * speed,
+                                                   random.uniform(0.8, 1.2), other if ring else r["col"]))
+                if r["bubble"] and len(self.pops) < 14:
+                    self.pops.append(PopBubble(r["x"], r["y"], party=True))
 
     XMAS_COLS = ((255, 60, 60), (70, 230, 90), (255, 214, 60), (80, 150, 255), (255, 120, 220))
 
@@ -846,7 +913,13 @@ class Tank:
                 H = a.sp["size"][1]
                 self.parts.append(Particle("z", a.x + random.uniform(-2, 2), a.y - H / 2 - 2, random.uniform(1, 2), -3,
                                            2.2, (210, 215, 255)))
-            if a.sp.get("season") == "thanksgiving":
+            if a.sp["id"] == "firework":
+                a.skull_t -= dt
+                if a.skull_t <= 0:
+                    a.skull_t = random.uniform(*SKULL_POP_EVERY)
+                    if not s["chill"]:
+                        self.spawn_special(a, party=True)
+            if a.sp.get("season") == "thanksgiving" or a.sp["id"] == "disco":
                 a.skull_t -= dt
                 if a.skull_t <= 0:
                     a.skull_t = random.uniform(28, 45)
@@ -914,6 +987,7 @@ class Tank:
             self.parts.append(Particle("snow", random.uniform(2, self.w - 2), WATER_TOP + 1, random.uniform(-1, 1),
                                        vy, (self.sand_y - WATER_TOP) / vy, (250, 252, 255)))
         self.update_sleigh(dt)
+        self.update_fireworks(dt)
         if s.get("theme") == "harvest" and random.random() < dt * 0.5:     # falling leaves
             self.parts.append(Particle("leaf", random.uniform(4, self.w - 4), WATER_TOP + 1, random.uniform(-2, 2),
                                        random.uniform(4, 7), 7.0,
@@ -1006,6 +1080,14 @@ class Tank:
                 a.st["x"] = a.x / self.w
                 if random.random() < dt * 1.5:
                     self.add_decor_bubble(a.x + (3 if a.vx > 0 else -3), a.y - 9)
+            elif a.tid == "popper":
+                a.open = max(0.0, a.open - dt)
+                if a.timer <= 0 and any(abs(f.x - a.x) < 14 for f in self.fish.values()):
+                    a.timer = random.uniform(5, 9)
+                    a.open = 0.4
+                    for _ in range(14):
+                        self.parts.append(Particle("spark", a.x + 4, a.y - 10, random.uniform(-4, 16), random.uniform(-26, -12),
+                                                   random.uniform(0.8, 1.4), random.choice(self.PARTY_COLS)))
             elif a.tid == "snowman":
                 a.open = max(0.0, a.open - dt)
                 if a.timer <= 0 and any(abs(f.x - a.x) < 14 for f in self.fish.values()):
@@ -1075,7 +1157,7 @@ class Tank:
             self.draw_xmas_lights(s, t)
         for a in self.toys.values():
             if a.tid not in ("ball",):
-                extra = (a.open if a.tid in ("chest", "clam", "skeleton", "snowman")
+                extra = (a.open if a.tid in ("chest", "clam", "skeleton", "snowman", "popper")
                          else a.vx if a.tid == "toytrain" else a.roll)
                 sprites.draw_toy(s, a.tid, a.x, a.y, t, extra)
         st = self.state
@@ -1132,12 +1214,21 @@ class Tank:
                 sprites.draw_present(s, int(pr["x"]), int(pr["y"]), pr["col"])
         if self.sleigh:
             sprites.draw_sleigh(s, self.sleigh["x"], WATER_TOP + 5 + math.sin(t * 3) * 1.5, self.sleigh["d"] > 0, t)
+        for r in self.rockets:
+            x, y = int(r["x"]), int(r["y"])
+            s.set_at((x, y), (255, 255, 255))
+            s.set_at((x, y + 1), r["col"])
+            s.set_at((x + int(t * 20) % 2, y + 2), (255, 190, 80))
         for p in self.parts:
             k = p.life / p.max
             if p.kind == "snow":
                 x, y = int(p.x + math.sin(p.life * 1.7 + p.vx * 3) * 1.5), int(p.y)
                 if y < self.sand_y:
                     s.set_at((x, y), p.col)
+                continue
+            if p.kind == "fw":                      # a firework: a bright dot with a short tail, fading out
+                s.set_at((int(p.x - p.vx * 0.09), int(p.y - p.vy * 0.09)), dark(p.col, 0.5 + 0.4 * k))
+                s.set_at((int(p.x), int(p.y)), light(p.col, 0.5) if k > 0.7 else dark(p.col, min(1.0, 0.7 + k)))
                 continue
             if p.kind == "leaf":
                 x, y = int(p.x + math.sin(p.life * 3) * 2), int(p.y)
@@ -1271,6 +1362,17 @@ class Tank:
         if p.present:
             pygame.draw.circle(s, (210, 240, 255), (x, y), p.r + 2, 1)
             sprites.draw_present(s, x, y + 2, (255, 60, 80))
+            return
+        if p.party or (self.state.get("theme") == "midnight" and not p.golden and not p.skull):
+            for k in range(12):                     # a ring of every colour, slowly turning
+                a_ = k * 6.283 / 12
+                r_ = p.r + (1 if p.party else 0)
+                s.set_at((int(round(x + math.cos(a_) * r_)), int(round(y + math.sin(a_) * r_))),
+                         self.PARTY_COLS[(k + int(t * 4)) % 7])
+            for i, (dx, dy) in enumerate(((-1, -1), (1, 0), (0, 1), (-1, 1)) if p.party else ((-1, -1),)):
+                s.set_at((x + dx, y + dy), self.PARTY_COLS[(i * 2 + int(t * 2)) % 7] if p.party else (255, 255, 255))
+            if p.surface_t > 5 and int(t * 8) % 2:
+                s.set_at((x, y - p.r - 2), (255, 255, 255))
             return
         if self.winter() and not p.golden and not p.skull:
             c = (255, 255, 255)

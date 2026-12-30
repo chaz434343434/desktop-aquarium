@@ -1,4 +1,4 @@
-"""Headless checks for 1.18.0: Christmas (Nov 25 - Jan 6). Thanksgiving now ends on Nov 24.
+"""Headless checks for 1.18.0: Christmas (Nov 25 - Dec 29 since 1.20.0). Thanksgiving now ends on Nov 24.
 Run: python test_v1180.py [screenshot_dir]"""
 import datetime
 import os
@@ -55,11 +55,11 @@ def shot(g, name):
 # ---- dates
 check("Thanksgiving ends on Nov 24", E.in_season("thanksgiving", D(2026, 11, 24))
       and not E.in_season("thanksgiving", D(2026, 11, 25)))
-check("Christmas runs Nov 25 - Jan 6", all(E.in_season("christmas", d) for d in
-                                           (D(2026, 11, 25), D(2026, 12, 25), D(2027, 1, 6)))
-      and not E.in_season("christmas", D(2027, 1, 7)) and not E.in_season("christmas", D(2026, 11, 24)))
+check("Christmas runs Nov 25 - Dec 29", all(E.in_season("christmas", d) for d in
+                                           (D(2026, 11, 25), D(2026, 12, 25), D(2026, 12, 29)))
+      and not E.in_season("christmas", D(2026, 12, 30)) and not E.in_season("christmas", D(2026, 11, 24)))
 check("no day has two holidays", not any(
-    sum(E.in_season(se, D(2026, 1, 1) + datetime.timedelta(days=k)) for se in ("halloween", "thanksgiving", "christmas")) > 1
+    sum(E.in_season(se, D(2026, 1, 1) + datetime.timedelta(days=k)) for se in ("halloween", "thanksgiving", "christmas", "newyear")) > 1
     for k in range(366)))
 g = new_game()
 s = g.state
@@ -202,13 +202,18 @@ check("opening one gives scales", amt > 0 and s["bubbles"] == amt)
 check("and it stays open", E.advent_ready(s, D(2026, 12, 3)) == [1, 3])
 check("you can't open it twice", E.advent_open(s, 2, D(2026, 12, 3)) == 0)
 check("or open tomorrow's early", E.advent_open(s, 4, D(2026, 12, 3)) == 0)
-check("missed doors can be opened after Christmas", E.advent_ready(s, D(2027, 1, 3)) == [n for n in range(1, 26) if n != 2])
+check("missed doors can be opened after Christmas", E.advent_ready(s, D(2026, 12, 28)) == [n for n in range(1, 26) if n != 2])
 check("and next year starts fresh", E.advent_ready(s, D(2027, 12, 2)) == [1, 2])
 check("nothing outside Christmas", E.advent_ready(s, D(2027, 2, 1)) == [] and E.advent_today(D(2027, 2, 1)) is None)
 g = new_game()
 s = g.state
 g.ui.panel, g.ui.tab = "shop", "season:christmas"
 shot(g, "christmas_tab")
+rows, row = [], g.ui.row
+g.ui.row = lambda *a, **k: (rows.append(a[4]), row(*a, **k))[1]
+g.draw()
+g.ui.row = row
+check("the tab really lists both Christmas catfish", all(any(n in r for r in rows) for n in ("Candy Cane Catfish", "Twinkle Catfish")))
 eggs = s.get("mystery", 0)
 os.environ["DA_DATE"] = "2026-12-25"
 g.open_advent()

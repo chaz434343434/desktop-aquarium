@@ -6,6 +6,7 @@ import random
 import time
 
 from .data import SPAWN_MIN, PEARL_BASE, PEARL_STEP
+from .data import NEWYEAR_GIFT_SECS
 from .data import ADVENT_DAYS, ADVENT_SECS, ADVENT_STEP, ADVENT_BIG_SECS
 from .data import MORPHS, MORPHS_BY_ID, MORPH_INDEX
 from .data import (SPECIES, SPECIES_BY_ID, FOODS_BY_ID, TOYS, TOYS_BY_ID, UPGRADES_BY_ID, CLUTCHES_BY_ID,
@@ -27,13 +28,13 @@ def new_state(keep=None):
         version=SAVE_VERSION, bubbles=0.0, earned_run=0.0, earned_total=0.0,
         pearls=0, spawns=0, fish=[], next_uid=1, upgrades={}, toys={}, dex=[], jar=0.0, eggs=[],
         themes=["classic"], theme="classic", shinies=[], tree={}, pending=[], spots={}, mystery=0, seasonal_owned=[],
-        friends=[], online=None, advent={},
+        friends=[], online=None, advent={}, newyear_gift=False,
         buffs={}, chill=False, settings=default_settings(), last_time=time.time(),
         stats=dict(pets=0, pops=0, fed=0, playtime=0.0),
     )
     if keep:
         for k in ("pearls", "spawns", "dex", "settings", "stats", "earned_total", "themes", "theme", "shinies",
-                  "tree", "spots", "mystery", "seasonal_owned", "tank_name", "friends", "online", "morphs_seen", "advent"):
+                  "tree", "spots", "mystery", "seasonal_owned", "tank_name", "friends", "online", "morphs_seen", "advent", "newyear_gift"):
             if k in keep:
                 s[k] = keep[k]
         # pearl tree perks that shape a new season
@@ -144,17 +145,41 @@ def add_fish(s, sp_id, name=None, shiny=None, morph=None):
 
 
 # ---------------------------------------------------------------- seasons
-def today():
-    """the computer's date; tests can set DA_DATE=YYYY-MM-DD"""
+def right_now():
+    """the computer's date and time; tests can set DA_DATE=YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS"""
     fake = os.environ.get("DA_DATE")
     if fake:
-        return datetime.date.fromisoformat(fake)
-    return datetime.date.today()
+        return datetime.datetime.fromisoformat(fake)
+    return datetime.datetime.now()
+
+
+def today():
+    return right_now().date()
+
+
+def newyear_left():
+    """seconds until midnight, when New Year's is over (None when it isn't on)"""
+    if not in_season("newyear"):
+        return None
+    end = datetime.datetime(SEASONS["newyear"]["year"] + 1, 1, 1)
+    return max(0.0, (end - right_now()).total_seconds())
+
+
+def newyear_gift(s):
+    """open the New Year's present: returns the scales it gave (0 if it's already open, or not New Year's)"""
+    if s.get("newyear_gift") or not in_season("newyear"):
+        return 0.0
+    s["newyear_gift"] = True
+    amt = max(50.0, income(s) * NEWYEAR_GIFT_SECS) * gift_mult(s)
+    earn(s, amt)
+    return amt
 
 
 def in_season(season, day=None):
     d = day or today()
     se = SEASONS[season]
+    if se.get("year") and d.year != se["year"]:          # a one-time event
+        return False
     md = (d.month, d.day)
     if se["start"] <= se["end"]:
         return se["start"] <= md <= se["end"]
@@ -212,7 +237,7 @@ def gift_mult(s):
 
 
 def advent_year(day=None):
-    """which Christmas a date belongs to (Jan 1-6 still counts as last year's)"""
+    """which Christmas a date belongs to"""
     d = day or today()
     return d.year if d.month >= 11 else d.year - 1
 
@@ -454,6 +479,7 @@ def global_mult(s):
     m *= 1 + 0.10 * ulv(s, "ghostglow")
     m *= 1 + 0.10 * ulv(s, "harvestmoon")
     m *= 1 + 0.10 * ulv(s, "treelights")
+    m *= 1 + 0.10 * ulv(s, "sparklers")
     m *= 1 + 0.25 * ulv(s, "reefguard")
     m *= 1 + 0.25 * ulv(s, "starfilter")
     m *= 1 + 0.5 * ulv(s, "eternaltide")
@@ -484,7 +510,8 @@ def base_income(s):
 def bubble_power(s):
     """everything that makes each pop-bubble worth more"""
     return ((1 + 0.35 * ulv(s, "magnet")) * (1 + 0.25 * tlv(s, "lucky")) * (1 + ulv(s, "polish"))
-            * (1 + 0.4 * ulv(s, "spooky")) * (1 + 0.25 * ulv(s, "moonbubble")) * (1 + 0.5 * tlv(s, "bubblering")))
+            * (1 + 0.4 * ulv(s, "spooky")) * (1 + 0.4 * ulv(s, "confetti"))
+            * (1 + 0.25 * ulv(s, "moonbubble")) * (1 + 0.5 * tlv(s, "bubblering")))
 
 
 FISH_SHED = 0.5        # fish shed about half as much as all your pop-bubbles are worth

@@ -2,6 +2,7 @@
 import colorsys
 import math
 import random
+import time
 
 import pygame
 
@@ -200,6 +201,28 @@ def build_fish(sp, frame):
             tip = (q[0], q[1] - 1 if k % 2 == 0 else q[1] + 1)
             if tip in body:
                 body[tip] = light(col, 0.25)
+    elif pattern == "firework":
+        # three bursts spaced evenly from tail to head: a white middle and rays, which open up as it swims
+        cols = ((255, 235, 50), (255, 70, 190), (60, 240, 255))
+        for k, (tx, v) in enumerate(((0.14, 0.5), (0.4, 0.42), (0.66, 0.55))):
+            c = min(keys, key=lambda q: abs(tmap[q] - tx) * L + abs(vmap[q] - v) * H)
+            col = cols[k]
+            far = (k + frame) % 2 == 0
+            rays = ((1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (-2, 0), (0, 2), (0, -2)) if far else (
+                (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1))
+            for dx, dy in rays:
+                q = (c[0] + dx, c[1] + dy)
+                if q in body:
+                    body[q] = light(col, 0.3) if abs(dx) + abs(dy) == 1 else col
+            body[c] = pat
+    elif pattern == "disco":             # mirror tiles, 2 pixels each, in every colour; they flash as it swims
+        for p in keys:
+            i, j = (p[0] - ox) // 2, p[1] // 2
+            if (i * 2 + j + frame) % 5 == 0:
+                body[p] = pat
+            else:
+                r, g_, b = colorsys.hsv_to_rgb(((i * 3 + j * 4 + frame * 2) % 12) / 12, 0.62, 1.0)
+                body[p] = (int(r * 255), int(g_ * 255), int(b * 255))
     elif pattern == "rainbow":
         for p in keys:
             r, g_, b = colorsys.hsv_to_rgb((tmap[p] * 0.9 + vmap[p] * 0.15) % 1.0, 0.45 + 0.2 * (vmap[p] < 0.6), 1.0)
@@ -286,7 +309,8 @@ def build_fish(sp, frame):
     surf = pygame.Surface((W, SH), pygame.SRCALPHA)
     outline_c = {"moon": (210, 225, 255), "galaxy": (150, 120, 230), "rainbow": (120, 90, 170),
                  "prism": (90, 60, 140), "opal": (150, 150, 190), "sunset": (150, 50, 90),
-                 "spectrum": (70, 40, 120), "candycane": (150, 30, 44), "twinkle": (20, 96, 48)}.get(
+                 "spectrum": (70, 40, 120), "candycane": (150, 30, 44), "twinkle": (20, 96, 48),
+                 "firework": (34, 22, 120), "disco": (110, 70, 160)}.get(
         pattern, dark(sp["body"], 0.42))
     fin_out = dark(sp["fin"], 0.5)
     allpx = set(body) | set(fins)
@@ -953,6 +977,62 @@ def draw_toy(surf, tid, cx, by, t=0.0, extra=0.0):
         wave = -2 if extra > 0 and int(t * 6) % 2 else 0                     # waves at passing fish
         D.line(surf, (120, 80, 50), (cx + 3, by - 7), (cx + 6, by - 9 + wave))
         D.line(surf, (120, 80, 50), (cx - 3, by - 7), (cx - 6, by - 9))
+    elif tid == "partyclock":
+        gold, dk = (255, 206, 70), (190, 136, 30)
+        D.rect(surf, dk, (cx - 5, by - 2, 11, 2))
+        D.rect(surf, gold, (cx - 3, by - 4, 7, 2))
+        D.circle(surf, dk, (cx, by - 11), 8)
+        D.circle(surf, gold, (cx, by - 11), 7)
+        D.circle(surf, (255, 252, 240), (cx, by - 11), 6)
+        for dx, dy in ((0, -5), (5, 0), (0, 5), (-5, 0)):
+            surf.set_at((cx + dx, by - 11 + dy), (120, 90, 160))
+        now = time.localtime()
+        for turn, length, col in (((now.tm_hour % 12 + now.tm_min / 60) / 12, 3, (40, 30, 80)),
+                                  (now.tm_min / 60, 5, (230, 50, 90))):
+            a = turn * 2 * math.pi
+            D.line(surf, col, (cx, by - 11), (cx + round(math.sin(a) * length), by - 11 - round(math.cos(a) * length)))
+        surf.set_at((cx, by - 20), gold)
+    elif tid == "discoball":
+        D.line(surf, (150, 150, 170), (cx, by - 6), (cx, by - 1))
+        D.rect(surf, (110, 110, 130), (cx - 4, by - 1, 9, 1))
+        for dy in range(-6, 7):
+            for dx in range(-6, 7):
+                if dx * dx + dy * dy <= 40:
+                    i, j = (dx + 12 + int(t * 3)) // 2, (dy + 12) // 2
+                    if (i * 2 + j) % 5 == 0:
+                        c = (255, 255, 255)
+                    else:
+                        r, g_, b = colorsys.hsv_to_rgb(((i * 3 + j * 4) % 12) / 12, 0.55, 1.0 if dx + dy < 4 else 0.75)
+                        c = (int(r * 255), int(g_ * 255), int(b * 255))
+                    surf.set_at((cx + dx, by - 12 + dy), c)
+        for k in range(6):                                  # spots of light drifting around it
+            a = t * 0.7 + k * 1.047
+            r, g_, b = colorsys.hsv_to_rgb(k / 6, 0.7, 1.0)
+            surf.set_at((cx + int(math.cos(a) * 11), by - 12 + int(math.sin(a) * 10)),
+                        (int(r * 255), int(g_ * 255), int(b * 255)))
+    elif tid == "sign2027":
+        digits = {"2": ("###", "..#", "###", "#..", "###"), "0": ("###", "#.#", "#.#", "#.#", "###"),
+                  "7": ("###", "..#", ".#.", ".#.", ".#.")}
+        D.rect(surf, (60, 50, 90), (cx - 13, by - 14, 27, 11))
+        D.rect(surf, (255, 206, 70), (cx - 13, by - 14, 27, 11), 1)
+        D.line(surf, (110, 90, 60), (cx - 9, by - 3), (cx - 9, by - 1))
+        D.line(surf, (110, 90, 60), (cx + 9, by - 3), (cx + 9, by - 1))
+        cols = ((255, 90, 110), (255, 220, 60), (90, 240, 140), (100, 200, 255))
+        for i, ch in enumerate("2027"):
+            col = cols[(i + int(t * 1.5)) % 4]
+            for ry, row in enumerate(digits[ch]):
+                for rx, bit in enumerate(row):
+                    if bit == "#":
+                        surf.set_at((cx - 9 + i * 5 + rx, by - 11 + ry), col)
+    elif tid == "popper":
+        D.polygon(surf, (150, 70, 220), [(cx - 6, by - 1), (cx, by - 9), (cx + 5, by - 5)])
+        D.line(surf, (255, 214, 70), (cx - 3, by - 5), (cx - 1, by - 2))
+        D.line(surf, (255, 214, 70), (cx, by - 9), (cx + 5, by - 5))
+        if extra > 0:
+            D.circle(surf, (255, 255, 220), (cx + 4, by - 9), 2)
+        for i, (dx, dy) in enumerate(((3, -9), (6, -8), (5, -11), (2, -11), (7, -11))):
+            surf.set_at((cx + dx, by + dy), ((255, 80, 100), (90, 230, 255), (255, 220, 60), (110, 255, 140),
+                                             (255, 130, 240))[i])
     elif tid == "toytrain":
         d = 1 if extra >= 0 else -1
         red, blk = (220, 50, 50), (40, 40, 50)
@@ -1149,6 +1229,7 @@ TOY_SIZE = {"piano": (20, 14), "carousel": (18, 20), "rocket": (12, 24), "balloo
             "saucer": (22, 12), "dino": (20, 14), "skycastle": (20, 26), "comet": (14, 16), "minisun": (16, 16),
             "pocketvoid": (16, 16), "infinitefount": (18, 22), "cornucopia": (20, 12), "haybale": (14, 9),
             "windupturkey": (14, 14), "leafpile": (18, 7),
+            "partyclock": (18, 22), "discoball": (24, 24), "sign2027": (28, 15), "popper": (16, 13),
             "xmastree": (16, 22), "gingerhouse": (20, 16), "snowman": (14, 16), "toytrain": (24, 10),
             "jackolantern": (16, 14), "cauldron": (18, 12), "skeleton": (24, 9), "candycorn": (14, 6),
             "ball": (8, 8), "airstone": (8, 5), "cave": (22, 14), "sunflower": (12, 24),
@@ -1221,6 +1302,8 @@ UPGRADE_GLYPH = {
     "gravy": ["   XX ", "XXXXoX", "XoooXX", "XoooX ", " XXX  ", "XXXXX "],
     "treelights": ["  X   ", " XoX  ", " XXX  ", "XoXXX ", "XXXoX ", "  X   "],
     "cocoa": [" o o  ", "  o   ", "XXXXX ", "XoooXX", "XoooX ", " XXX  "],
+    "sparklers": ["o o o ", " oXo  ", "oXXXo ", " oXo  ", "o X o ", "  X   "],
+    "confetti": [" XXXX ", "Xo  oX", "X oo X", "Xo o X", "X  o X", " XXXX "],
     "stockings": ["  XXX ", "  XoX ", "  XXX ", "  XXX ", "XXXXX ", "XXXX  "],
     "reefguard": ["  X   ", "X X X ", "XXXXX ", "XoXoX ", " XXX  ", "  X   "],
     "moonbubble": [" XXXX ", "Xo   X", "X o  X", "X    X", "X   oX", " XXXX "],
@@ -1240,6 +1323,7 @@ UPGRADE_COL = {"tank": (120, 200, 255), "filter": (150, 160, 180), "hands": (250
                "rub": (255, 170, 210), "ghostglow": (170, 250, 190), "spooky": (235, 232, 240),
                "treats": (255, 160, 50), "harvestmoon": (246, 176, 86), "seconds": (226, 200, 150),
                "gravy": (170, 110, 60), "treelights": (90, 210, 110), "cocoa": (170, 110, 70),
+               "sparklers": (255, 210, 70), "confetti": (255, 110, 210),
                "stockings": (230, 60, 70), "reefguard": (240, 130, 150), "moonbubble": (200, 215, 255),
                "deepfeed": (90, 190, 170), "starfilter": (255, 235, 130), "voidpump": (140, 90, 220),
                "eternaltide": (90, 210, 250)}
@@ -1520,6 +1604,31 @@ def draw_feast(surf, fid, x, y, frac, t):
         for i, (dx, dy) in enumerate(spots[:n]):
             D.circle(surf, (214, 150, 80), (x + dx, y + dy), 3)
             D.circle(surf, icing[i % 4], (x + dx, y + dy), 1)
+    elif fid == "partysnacks":
+        cols = ((255, 90, 110), (255, 214, 60), (90, 220, 130), (90, 180, 255), (220, 120, 255))
+        spots = [(-13, -3), (-6, -3), (1, -3), (8, -3), (14, -3), (-10, -8), (-3, -8), (4, -8), (11, -8), (-6, -13), (1, -13),
+                 (7, -13)]
+        for i, (dx, dy) in enumerate(spots[:max(1, int(frac * len(spots) + 0.99))]):
+            D.rect(surf, (226, 176, 104), (x + dx - 2, y + dy, 5, 2))
+            D.rect(surf, cols[i % 5], (x + dx - 2, y + dy - 2, 5, 2))
+            surf.set_at((x + dx, y + dy - 3), (255, 255, 255))
+    elif fid == "countdowncake":
+        layers = ((26, (255, 120, 170)), (18, (120, 200, 255)), (10, (255, 224, 90)))
+        n = max(1, int(frac * 3 + 0.99))
+        for i, (w, col) in enumerate(layers[:n]):
+            if i == n - 1:                                  # the top layer goes first, a bite at a time
+                w = max(4, int(w * (0.4 + 0.6 * (frac * 3 - (n - 1)))))
+            ly = y - 8 - i * 6
+            D.rect(surf, col, (x - w // 2, ly, w, 6))
+            D.line(surf, (255, 255, 255), (x - w // 2, ly), (x + w // 2 - 1, ly))
+            for k in range(x - w // 2 + 1, x + w // 2 - 1, 4):
+                surf.set_at((k, ly + 1), (255, 255, 255))
+                surf.set_at((k + 1, ly + 3), ((255, 80, 100), (90, 240, 140), (170, 110, 255))[i])
+        if frac > 0.67:                                     # sparklers
+            for i, dx in enumerate((-3, 0, 3)):
+                D.line(surf, (200, 200, 210), (x + dx, y - 23), (x + dx, y - 21))
+                surf.set_at((x + dx + (int(t * 10) + i) % 3 - 1, y - 25), (255, 240, 130))
+                surf.set_at((x + dx, y - 24), (255, 255, 255))
     elif fid == "gingervillage":
         houses = [(-13, 0), (-4, 1), (5, 0), (13, 1), (-9, 2), (9, 2)]
         n = max(1, int(frac * len(houses) + 0.99))

@@ -603,7 +603,8 @@ SPECIES_BY_ID = {s["id"]: s for s in SPECIES}
 SEASONS = {
     "halloween": dict(name="Halloween", start=(10, 1), end=(11, 2)),     # (month, day), both inclusive
     "thanksgiving": dict(name="Thanksgiving", start=(11, 3), end=(11, 24)),
-    "christmas": dict(name="Christmas", start=(11, 25), end=(1, 6)),     # wraps past New Year
+    "christmas": dict(name="Christmas", start=(11, 25), end=(12, 29)),
+    "newyear": dict(name="New Year's", start=(12, 30), end=(12, 31), year=2026),   # just this once: over at midnight
 }
 
 # Seasonal catfish: not part of the normal species ladder. They earn a multiple of your best
@@ -633,6 +634,18 @@ SEASONAL_SPECIES = [
          habitat="bottom", speed=9, purrs=True, season="christmas",
          best_mult=2.0, cost_secs=900, cost_min=300,
          blurb="Wrapped in blinking Christmas lights! Blows a present bubble with a gift inside now and then."),
+    dict(id="firework", name="Firework Catfish", shape="cory", size=(16, 10),
+         body=(84, 60, 235), belly=(150, 120, 255), fin=(255, 214, 60),
+         pattern="firework", pat=(255, 255, 255), tail="round", barbel=3,
+         habitat="mid", speed=10, purrs=True, season="newyear",
+         best_mult=2.0, cost_secs=900, cost_min=300,
+         blurb="Bright fireworks burst along its sides. Blows party bubbles worth 3x!"),
+    dict(id="disco", name="Disco Catfish", shape="long", size=(17, 8),
+         body=(235, 240, 255), belly=(255, 255, 255), fin=(255, 90, 210),
+         pattern="disco", pat=(255, 255, 255), tail="fork", barbel=3,
+         habitat="mid", speed=9, purrs=True, season="newyear",
+         best_mult=2.0, cost_secs=900, cost_min=300,
+         blurb="A swimming mirror ball in every colour. Blows a golden bubble now and then!"),
 ]
 for _s in SEASONAL_SPECIES:
     _s["tier"] = 0
@@ -787,6 +800,14 @@ SEASONAL_TOYS = [
          desc="A carrot nose, a red scarf and a big smile. It waves at fish swimming by."),
     dict(id="toytrain", name="Toy Train", cost=3000, cost_secs=200, bonus=5, pay=6, season="christmas",
          desc="Chugs back and forth along the sand, puffing bubbles."),
+    dict(id="partyclock", name="Midnight Clock", cost=8000, cost_secs=400, bonus=6, pay=6, season="newyear",
+         desc="A golden clock that tells the real time. Tick tock, almost midnight!"),
+    dict(id="discoball", name="Disco Ball", cost=5000, cost_secs=300, bonus=6, pay=5, season="newyear",
+         desc="Spins and throws spots of coloured light around the tank."),
+    dict(id="sign2027", name="2027 Sign", cost=4000, cost_secs=250, bonus=5, pay=5, season="newyear",
+         desc="Big glowing numbers for the brand new year."),
+    dict(id="popper", name="Party Popper", cost=3000, cost_secs=200, bonus=5, pay=6, season="newyear",
+         desc="Bang! Throws confetti when a fish swims by."),
 ]
 TOYS += SEASONAL_TOYS
 TOY_LEVEL_GROWTH = 4.0
@@ -883,6 +904,10 @@ UPGRADES += [
          desc="Warm cocoa for the cooks: feasts come back 15% sooner per level."),
     dict(id="stockings", name="Stocking Stuffers", base=30000, cost_secs=900, growth=4.0, max=5, season="christmas",
          desc="Visitors and presents bring +60% bigger gifts per level."),
+    dict(id="sparklers", name="Sparklers", base=20000, cost_secs=600, growth=3.0, max=10, season="newyear",
+         desc="Fizzing sparklers all round the tank. +10% scales per level."),
+    dict(id="confetti", name="Confetti Bubbles", base=10000, cost_secs=400, growth=3.0, max=10, season="newyear",
+         desc="Pop-bubbles are stuffed with confetti and worth +40% per level."),
 ]
 UPGRADES_BY_ID = {u["id"]: u for u in UPGRADES}
 
@@ -969,6 +994,10 @@ THEMES = [
          water=((150, 206, 240), (52, 104, 170)), sand=((248, 250, 255), (200, 214, 232)), rock=(120, 150, 190),
          plants=[(40, 130, 80), (60, 150, 90), (220, 60, 60), (240, 240, 250)],
          desc="Icy blue water, snowy sand and snow drifting down. Pop-bubbles become snowflakes worth 2x!"),
+    dict(id="midnight", name="Midnight City", cost=5000, cost_secs=600, bonus=10, season="newyear",
+         water=((52, 44, 130), (16, 12, 52)), sand=((120, 104, 170), (74, 60, 116)), rock=(40, 34, 92),
+         plants=[(255, 90, 200), (80, 200, 255), (255, 210, 70), (130, 110, 255)],
+         desc="City lights and fireworks in the night sky. Pop-bubbles become party bubbles worth 2x!"),
 ]
 THEMES_BY_ID = {t["id"]: t for t in THEMES}
 
@@ -997,8 +1026,11 @@ EVENTS = [  # (id, weight)
     ("golden", 2),             # golden moment: every bubble is golden for 12 s
     ("diver", 2),              # a treasure diver swims through
     ("sleigh", 3),             # Christmas only: Santa's sleigh drops presents to catch
+    ("fireworks", 5),          # New Year's only: every firework leaves a party bubble to pop
 ]
-EVENT_SEASON = {"sleigh": "christmas"}
+EVENT_SEASON = {"sleigh": "christmas", "fireworks": "newyear"}
+FIREWORKS = 8                  # rockets in one show
+NEWYEAR_GIFT_SECS = 7200       # the New Year's present: two hours of income and a Mystery Egg, once
 SLEIGH_PRESENTS = 5            # presents dropped per sleigh
 SLEIGH_PRESENT_SECS = 90       # each one is worth this many seconds of income
 CURIOUS_EVERY = (10, 20)       # seconds between "pet me!" visits while your mouse is in the tank
@@ -1020,6 +1052,7 @@ VISIT_EVERY = (240, 480)
 HAUNTED_POP_MULT = 2         # pop-bubbles are skulls worth this much in the Haunted Lagoon
 HARVEST_POP_MULT = 1.5       # and worth this much in Harvest Cove
 WINTER_POP_MULT = 2          # snowflakes in Winter Wonderland
+MIDNIGHT_POP_MULT = 2        # party bubbles in Midnight City
 
 # ---------------------------------------------------------------- limited-edition feasts
 # One big meal sinks to the sand and EVERY fish swims over to eat off it. Only while the holiday is on.
@@ -1046,6 +1079,14 @@ FEASTS += [
     dict(id="xmasroast", name="Christmas Roast", season="christmas", cost_secs=675, min=7500, bites=45, bite_secs=26,
          cooldown=900, full=60, happy=50, xp=90, sink=5, color=(170, 100, 50), buff=("double", 300),
          desc="The big one! Sinks to the sand and everyone digs in. 2x scales for 5 minutes."),
+]
+FEASTS += [
+    dict(id="partysnacks", name="Party Snacks", season="newyear", cost_secs=90, min=375, bites=20, bite_secs=9,
+         cooldown=180, full=30, happy=25, xp=20, sink=7, color=(255, 200, 90),
+         desc="Little bites in every colour, shared by the tank. Fish get happy and full."),
+    dict(id="countdowncake", name="Countdown Cake", season="newyear", cost_secs=675, min=7500, bites=45, bite_secs=26,
+         cooldown=900, full=60, happy=50, xp=90, sink=5, color=(255, 150, 210), buff=("double", 300),
+         desc="Three rainbow layers with sparklers on top! 2x scales for 5 minutes."),
 ]
 FEASTS_BY_ID = {f["id"]: f for f in FEASTS}
 

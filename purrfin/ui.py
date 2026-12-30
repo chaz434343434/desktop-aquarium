@@ -1254,9 +1254,9 @@ class UI:
                 continue
             found += 1
             c = E.species_cost(s, sp["id"])
-            season = SEASONS[sp["season"]]["name"]
+            holiday = SEASONS[sp["season"]]["name"]
             ever = sp["id"] in s.get("seasonal_owned", [])
-            note = f"{season} special! One per tank." if E.in_season(sp["season"]) else "One per tank."
+            note = f"{holiday} special! One per tank." if E.in_season(sp["season"]) else "One per tank."
             fish = next((f for f in s["fish"] if f["sp"] == sp["id"]), None)
             each = E.fish_rate(s, fish or dict(sp=sp["id"], lv=1, happy=70, full=80)) * E.fish_mult(s)
             lines = [(f"{E.fmt(each)}/s  -  2x your best catfish. {note}", (255, 170, 80)), sp["blurb"]]
@@ -1401,6 +1401,10 @@ class UI:
             return f"Now +{50 * l}% scales"
         if uid == "ghostglow":
             return f"Now +{10 * l}% scales"
+        if uid == "sparklers":
+            return f"Now +{10 * l}% scales"
+        if uid == "confetti":
+            return f"Bubbles worth +{40 * l}%"
         if uid == "treelights":
             return f"Now +{10 * l}% scales"
         if uid == "cocoa":
@@ -1553,6 +1557,10 @@ class UI:
                 if th["id"] == "winter":
                     for i, (px, py) in enumerate(((8, 6), (22, 14), (36, 4), (46, 18), (14, 22))):
                         icon.fill((255, 255, 255), (px, py, 3, 3))
+                if th["id"] == "midnight":
+                    for i, (px, py) in enumerate(((10, 6), (24, 14), (38, 5), (48, 16), (16, 20))):
+                        icon.fill(((255, 90, 110), (255, 220, 60), (90, 220, 255), (255, 110, 230), (110, 255, 140))[i],
+                                  (px, py, 4, 4))
                 if not own:
                     lines[0] = (f"{extra}  -  {SEASONS[th['season']]['name']} only!", (255, 170, 80))
             self.row(scr, view, y, icon, th["name"], lines, lab,
@@ -1588,16 +1596,33 @@ class UI:
         name = SEASONS[season]["name"]
         y0 = y
         msg = f"{name} specials! Only for sale around {name}."
+        if season == "newyear":
+            msg = ("New Year's specials! Only until midnight on December 31, 2026! The theme is yours for good. "
+                   "The catfish, toys and upgrades stay until your next Spawning Season.")
         for ln in self.wrap(msg, self.f_small, view.w - 30):
             self.text(scr, ln, self.f_small, (255, 190, 120), (view.x + 8, y + 2))
             y += 18
         y += 6
         if season == "christmas":
             y += self.advent_box(scr, view, y)
+        if season == "newyear":
+            y += self.newyear_box(scr, view, y)
         used, found = self.season_sections(scr, view, y, season)
         y += used
         y += self.no_matches(scr, view, y, found)
         return y - y0
+
+    def newyear_box(self, scr, view, y):
+        """the countdown to midnight, and a present to open once"""
+        g = self.g
+        left = int(E.newyear_left() or 0)
+        self.text(scr, f"{left // 3600}h {left % 3600 // 60:02d}m {left % 60:02d}s to 2027!", self.f_norm, (255, 214, 90),
+                  (view.x + 8, y + 6))
+        if g.state.get("newyear_gift"):
+            self.button(scr, (view.right - 230, y, 210, 32), "Present opened", lambda: None, enabled=False)
+        else:
+            self.button(scr, (view.right - 230, y, 210, 32), "Open your present!", g.open_newyear, col=GOLD)
+        return 44
 
     def advent_box(self, scr, view, y):
         """the advent calendar: 25 little doors, one a day from Dec 1"""

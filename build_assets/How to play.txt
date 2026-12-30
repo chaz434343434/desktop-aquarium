@@ -1,4 +1,4 @@
-DESKTOP AQUARIUM  (version 1.19.1)
+DESKTOP AQUARIUM  (version 1.20.0)
 A cozy catfish aquarium that lives at the bottom of your screen.
 
 STARTING IT
@@ -66,7 +66,12 @@ WHEN YOU COME BACK
 HOLIDAY SPECIALS
   - Some things are only for sale during a holiday (by your computer's date). They have their
     own tab in the Shop while the holiday is on. Whatever you've got when it ends stays yours.
-    Christmas (November 25 - January 6): the Candy Cane and Twinkle Catfish, the Winter
+    New Year's (December 30 and 31, 2026 - just this once, over at midnight): the Firework and
+    Disco Catfish, the Midnight City theme (party bubbles worth 2x), 4 toys (Midnight Clock, Disco
+    Ball, 2027 Sign, Party Popper), 2 upgrades (Sparklers, Confetti Bubbles) and 2 feasts. Plus a
+    present to open, surprise fireworks that leave party bubbles worth 3x, and a countdown.
+    The theme is yours for good; the rest stays until your next Spawning Season.
+    Christmas (November 25 - December 29): the Candy Cane and Twinkle Catfish, the Winter
     Wonderland theme (snow, and snowflake bubbles worth 2x), 4 toys (Christmas Tree, Gingerbread
     House, Snowman, Toy Train), 3 upgrades (Tree Lights, Hot Cocoa, Stocking Stuffers) and
     3 feasts. Plus an advent calendar with a free present every day from December 1 to 25

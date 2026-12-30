@@ -17,7 +17,7 @@ from .data import (SPECIES, SPECIES_BY_ID, FOODS, FOODS_BY_ID, TOYS_BY_ID, UPGRA
                    THEMES_BY_ID, SEASONAL_BY_ID, SEASONS, SKULL_POP_MULT, HAUNTED_POP_MULT,
                    RUB_COOLDOWN, RUB_EVERY, FEASTS_BY_ID, HARVEST_POP_MULT, DIVER, EVENTS, EVENT_FIRST, EVENT_EVERY, CURIOUS_BONUS,
                    TOY_MAX_LEVEL, TANK_NAMES, FISH_NAMES, WINTER_POP_MULT, PRESENT_SECS, SLEIGH_PRESENT_SECS,
-                   ADVENT_DAYS)
+                   ADVENT_DAYS, MIDNIGHT_POP_MULT)
 from .sound import Sounds, Ambience
 from . import share
 from .online import Online
@@ -84,6 +84,9 @@ class Game:
             n = len(E.advent_ready(self.state))
             self.toast(f"Advent calendar: {n} door{'s' if n > 1 else ''} ready to open! Shop > Christmas.",
                        (255, 120, 120), 8)
+        self.ny_left, self.ny_toast = E.newyear_left(), None
+        if self.ny_left is not None:
+            self.toast("New Year's is on! It ends at midnight on December 31. Shop > New Year's.", (255, 214, 90), 9)
         if self.migrated:
             old, new, lv = self.migrated
             msg = "The Pearl Tree is now Rings, and you kept everything you bought!"
@@ -264,7 +267,41 @@ class Game:
         elif kind == "sleigh" and self.tank.sleigh is None:
             self.tank.start_sleigh()
             self.toast("Ho ho ho! Santa's sleigh is dropping presents. Click them to catch them!", (255, 120, 120), 7)
+        elif kind == "fireworks":
+            self.tank.start_fireworks()
+            self.toast("Fireworks! Pop the party bubbles they leave behind!", (255, 150, 230), 7)
         self.sounds.play("golden", 0, self.now)
+
+    def tick_newyear(self):
+        """the last seconds of 2026: count down, then one last show at midnight"""
+        left, before = E.newyear_left(), self.ny_left
+        self.ny_left = left
+        if left is not None:
+            if left <= 10:
+                n = max(1, int(-(-left // 1)))
+                if self.ny_toast is None:
+                    self.toast("", (255, 214, 90), 15)
+                    self.ny_toast = self.toasts[-1]
+                if not self.ny_toast[0].startswith(f"{n}..."):
+                    self.ny_toast[0] = f"{n}... {'second' if n == 1 else 'seconds'} to 2027!"
+                    self.sounds.play("pop", 0, self.now)
+        elif before is not None and before < 60:             # it just turned midnight with the game open
+            if self.ny_toast in self.toasts:
+                self.toasts.remove(self.ny_toast)
+            self.ny_toast = None
+            self.toast("Happy New Year! Welcome to 2027!", (255, 214, 90), 12)
+            self.tank.start_fireworks(14, bubbles=False)
+            self.sounds.play("level", 0, self.now)
+
+    def open_newyear(self):
+        self.come_home()
+        amt = E.newyear_gift(self.state)
+        if not amt:
+            return self.deny("You already opened your New Year's present.")
+        self.found_mystery(self.tank.w / 2, 20)
+        self.toast(f"Happy New Year! +{E.fmt(amt)} scales and a Mystery Egg!", (255, 214, 90), 8)
+        self.tank.start_fireworks(5, bubbles=False)
+        self.sounds.play("level", 0, self.now)
 
     def test_hooks(self, dt):
         """only for the real-window tests (DA_STATUS_FILE set): hide on request, report state"""
@@ -614,6 +651,7 @@ class Game:
             self.grew_up(f)
         self.test_hooks(dt)
         self.tick_events(dt)
+        self.tick_newyear()
         self.ambience.tick()
         if self.searching and self.ui.panel != "shop":      # shop closed: stop typing
             self.stop_search()
@@ -912,11 +950,12 @@ class Game:
         self.sounds.play("level", 0, self.now)
 
     def pop_mult(self, p):
-        if p.skull or p.mint:
+        if p.skull or p.mint or p.party:
             return SKULL_POP_MULT
         th = self.state.get("theme")
         winter = WINTER_POP_MULT * (1 + 0.25 * E.tlv(self.state, "snowflake"))
-        return {"haunted": HAUNTED_POP_MULT, "harvest": HARVEST_POP_MULT, "winter": winter}.get(th, 1)
+        return {"haunted": HAUNTED_POP_MULT, "harvest": HARVEST_POP_MULT, "winter": winter,
+                "midnight": MIDNIGHT_POP_MULT}.get(th, 1)
 
     def found_mystery(self, x, y):
         s = self.state
