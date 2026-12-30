@@ -4,8 +4,6 @@ import atexit
 import os
 import signal
 import sys
-import time
-import traceback
 import warnings
 
 warnings.filterwarnings("ignore")
@@ -110,6 +108,12 @@ def main(argv=None):
     ap.add_argument("--demo", action="store_true", help="give a pile of scales and fish (testing)")
     args = ap.parse_args(argv)
 
+    # crashes are written to <user folder>/CC Games/logs/Desktop Aquarium.log, like every CC game's
+    # (only the desktop game: the web version starts in run_web)
+    from . import cc_crash
+    from .version import VERSION
+    cc_crash.install("Desktop Aquarium", VERSION)
+
     # one copy at a time: opening it again (double-clicking the shortcut five times...) just brings
     # the running game back on screen instead of starting another one on the same save
     from .game import default_save_path
@@ -165,12 +169,8 @@ def main(argv=None):
     crash_after = float(os.environ.get("DA_CRASH_AFTER", "0"))      # tests only
     try:
         run_loop(g, args, crash_after)
-    except Exception:
-        try:
-            with open(os.path.join(os.path.dirname(g.save_path), "crash.log"), "a", encoding="utf-8") as fh:
-                fh.write(f"---- {time.ctime()}\n{traceback.format_exc()}\n")
-        except OSError:
-            pass
+    except Exception as error:
+        cc_crash.note(error)
         final_save()
         if getattr(sys, "frozen", False):
             sys.exit(1)        # the built game: saved + logged, close quietly instead of an error box

@@ -19,13 +19,17 @@ def check(name, cond):
     ok &= bool(cond)
 
 
+# .venv's python.exe only starts the real one as a second process: start the real one, so its pid is the game's
+PYTHON = getattr(sys, "_base_executable", sys.executable)
+if PYTHON != sys.executable:
+    os.environ["__PYVENV_LAUNCHER__"] = sys.executable          # ...and it still uses the .venv's packages
 d = tempfile.mkdtemp(prefix="da_single_")
 save = os.path.join(d, "save.json")
 with open(save, "w") as fh:
     json.dump({"settings": {"monitor": 2, "sound": False}, "last_time": time.time(),
                "fish": [{"uid": 1, "sp": "sunflower", "name": "Sunny", "lv": 1, "xp": 0, "full": 80, "happy": 70}]}, fh)
-env = dict(os.environ, DA_UPDATE_API="http://127.0.0.1:9/none", DA_STATUS_FILE=os.path.join(d, "status.txt"))
-cmd = [os.environ["DA_EXE"]] if os.environ.get("DA_EXE") else [sys.executable, "-m", "purrfin.main"]
+env = dict(os.environ, DA_UPDATE_API="http://127.0.0.1:9/none", CC_NO_LOG="1", DA_STATUS_FILE=os.path.join(d, "status.txt"))
+cmd = [os.environ["DA_EXE"]] if os.environ.get("DA_EXE") else [PYTHON, "-m", "purrfin.main"]
 first = subprocess.Popen(cmd + ["--save", save], cwd=ROOT, env=env)
 time.sleep(5)
 check("first copy is running", first.poll() is None)

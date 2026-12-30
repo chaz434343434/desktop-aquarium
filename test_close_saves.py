@@ -15,6 +15,12 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 u = ctypes.windll.user32
 k32 = ctypes.windll.kernel32
 WM_CLOSE, WM_QUERYENDSESSION, WM_POWERBROADCAST, PBT_APMSUSPEND = 0x10, 0x11, 0x218, 4
+# .venv's python.exe only starts the real one as a second process: start the real one, so its pid is the game's
+PYTHON = getattr(sys, "_base_executable", sys.executable)
+if PYTHON != sys.executable:
+    os.environ["__PYVENV_LAUNCHER__"] = sys.executable          # ...and it still uses the .venv's packages
+LIBRARY = tempfile.mkdtemp(prefix="da_library_")          # the crash log goes here, not in the real CC Games folder
+LOG = os.path.join(LIBRARY, "logs", "Desktop Aquarium.log")
 ok = True
 
 
@@ -48,8 +54,9 @@ def start(env_extra=None):
         json.dump({"settings": {"monitor": 2, "sound": False}, "last_time": time.time() - 5, "bubbles": 123.0,
                    "fish": [{"uid": 1, "sp": "sunflower", "name": "Sunny", "lv": 1, "xp": 0, "full": 80, "happy": 70}]},
                   fh)
-    env = dict(os.environ, DA_UPDATE_API="http://127.0.0.1:9/none", **(env_extra or {}))
-    cmd = [os.environ["DA_EXE"]] if os.environ.get("DA_EXE") else [sys.executable, "-m", "purrfin.main"]
+    env = dict(os.environ, DA_UPDATE_API="http://127.0.0.1:9/none", CC_LIBRARY=LIBRARY,
+               SDL_AUDIODRIVER="dummy", **(env_extra or {}))
+    cmd = [os.environ["DA_EXE"]] if os.environ.get("DA_EXE") else [PYTHON, "-m", "purrfin.main"]
     p = subprocess.Popen(cmd + ["--save", path], cwd=ROOT, env=env,
                          creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
     hwnd = None
@@ -111,11 +118,24 @@ if not os.environ.get("DA_EXE"):          # the built game has no console to pre
         kill(p)
     check("Ctrl+Break / stop signal: saved", saved_after(path, t0))
 
+def log_text():
+    try:
+        with open(LOG, encoding="utf-8") as fh:
+            return fh.read()
+    except OSError:
+        return ""
+
+
 # 5. a crash
+check("closing normally writes nothing in the crash log", "===" not in log_text())
 p, hwnd, path, t0 = start({"DA_CRASH_AFTER": "4"})
 p.wait(timeout=20)
 check("the game crashing: still saved", saved_after(path, t0))
-check("and a crash.log was written", os.path.exists(os.path.join(os.path.dirname(path), "crash.log")))
+log = log_text()
+check("and it's in CC Games/logs", "Desktop Aquarium" in log and "test crash (DA_CRASH_AFTER)" in log)
+check("written down once", log.count("===\n") == 1)
+check("without your Windows account name", os.path.expanduser("~").lower() not in log.lower())
+check("nothing next to the save file any more", not os.path.exists(os.path.join(os.path.dirname(path), "crash.log")))
 
 print("ALL PASS" if ok else "SOME FAILED")
 sys.exit(0 if ok else 1)
