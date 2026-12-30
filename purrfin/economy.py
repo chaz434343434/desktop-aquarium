@@ -191,9 +191,14 @@ def seasonal_fish_buyable(s, sp_id):
     sp = SEASONAL_BY_ID[sp_id]
     if owned_count(s, sp_id):
         return "owned"
-    if in_season(sp["season"]):
+    if in_season(sp["season"]) or (sp.get("also") and in_season(sp["also"])):
         return "ok"
     return "season"
+
+
+def fish_in_tab(sp, season):
+    """is this holiday catfish sold in that holiday's Shop tab?"""
+    return season is not None and season in (sp["season"], sp.get("also"))
 
 
 def season_items(s, season):
@@ -201,7 +206,7 @@ def season_items(s, season):
     from .data import SEASONAL_SPECIES, THEMES, TOYS, UPGRADES
     return dict(
         feasts=[f for f in FEASTS if f["season"] == season and in_season(season)],
-        fish=[sp for sp in SEASONAL_SPECIES if sp["season"] == season and seasonal_fish_buyable(s, sp["id"]) != "season"],
+        fish=[sp for sp in SEASONAL_SPECIES if fish_in_tab(sp, season) and seasonal_fish_buyable(s, sp["id"]) != "season"],
         themes=[t for t in THEMES if t.get("season") == season and theme_visible(s, t["id"])],
         toys=[t for t in TOYS if t.get("season") == season and (toy_lv(s, t["id"]) or seasonal_ok(s, t))],
         upgrades=[u for u in UPGRADES if u.get("season") == season and upgrade_visible(s, u["id"])],

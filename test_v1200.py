@@ -61,8 +61,9 @@ check("the game says it's on", any("New Year's is on" in t[0] for t in g.toasts)
 g.toasts.clear()
 check("the Shop has a New Year's tab only", E.active_seasons(s) == ["newyear"])
 items = E.season_items(s, "newyear")
-check("with 2 catfish, a theme, 4 toys, 2 upgrades and 2 feasts",
-      [len(items[k]) for k in ("fish", "themes", "toys", "upgrades", "feasts")] == [2, 1, 4, 2, 2])
+check("with 3 catfish (the Twinkle Catfish too), a theme, 4 toys, 2 upgrades and 2 feasts",
+      [len(items[k]) for k in ("fish", "themes", "toys", "upgrades", "feasts")] == [3, 1, 4, 2, 2]
+      and "twinkle" in [f["id"] for f in items["fish"]])
 check("no sleigh or penguin any more", "sleigh" not in [e for e, _ in E.event_kinds()]
       and "penguin" not in [v["id"] for v in E.visitors_now()])
 os.environ["DA_DATE"] = "2026-12-31T23:59:59"
@@ -70,6 +71,8 @@ check("still on one second before midnight", E.active_seasons(s) == ["newyear"] 
 os.environ["DA_DATE"] = "2027-01-01T00:00:00"
 check("over at midnight", E.active_seasons(s) == [] and E.newyear_left() is None
       and "fireworks" not in [e for e, _ in E.event_kinds()])
+check("nor is the Twinkle Catfish, until Christmas", E.seasonal_fish_buyable(s, "twinkle") == "season"
+      and "twinkle" not in [f["id"] for f in E.season_items(s, "christmas")["fish"]])
 check("nothing for sale after it", not any(E.season_items(s, "newyear").values()))
 os.environ["DA_DATE"] = "2026-12-30"
 
@@ -89,7 +92,7 @@ s["bubbles"] = 1e12
 E.earn(s, 1e12)
 s["upgrades"]["tank"] = 5
 g.apply_window()
-for sid in ("firework", "disco"):
+for sid in ("firework", "disco", "twinkle"):
     a, b = sprites.fish_frames(sid)[(True, False)]
     diff = sum(a.get_at((x, y)) != b.get_at((x, y)) for x in range(a.get_width()) for y in range(a.get_height()))
     check(f"the {SEASONAL_BY_ID[sid]['name']} sparkles as it swims ({diff} pixels)", diff > 6)
@@ -162,6 +165,9 @@ g.toasts.clear()
 seen = []
 for sec in range(48, 60):
     os.environ["DA_DATE"] = f"2026-12-31T23:59:{sec:02d}"
+    if sec in (52, 55):
+        for k in range(4):
+            g.toast(f"other news {k}")                   # a crowd of messages must not hide the countdown
     g.update(0.1)
     seen += [t[0] for t in g.toasts if "to 2027" in t[0]]
 check("the last 10 seconds are counted down", seen[0].startswith("10...") and seen[-1] == "1... second to 2027!" and len(seen) == 10)

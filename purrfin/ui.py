@@ -1248,15 +1248,15 @@ class UI:
         found = 0
         for sp in SEASONAL_SPECIES:
             why = E.seasonal_fish_buyable(s, sp["id"])
-            if why == "season" or sp["season"] != season:
+            if why == "season" or not E.fish_in_tab(sp, season):
                 continue                      # holiday fish live in their own tab
             if not self.match(sp["name"], sp["blurb"]):
                 continue
             found += 1
             c = E.species_cost(s, sp["id"])
-            holiday = SEASONS[sp["season"]]["name"]
+            holiday = SEASONS[season]["name"]
             ever = sp["id"] in s.get("seasonal_owned", [])
-            note = f"{holiday} special! One per tank." if E.in_season(sp["season"]) else "One per tank."
+            note = f"{holiday} special! One per tank." if E.in_season(season) else "One per tank."
             fish = next((f for f in s["fish"] if f["sp"] == sp["id"]), None)
             each = E.fish_rate(s, fish or dict(sp=sp["id"], lv=1, happy=70, full=80)) * E.fish_mult(s)
             lines = [(f"{E.fmt(each)}/s  -  2x your best catfish. {note}", (255, 170, 80)), sp["blurb"]]

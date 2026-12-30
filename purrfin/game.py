@@ -279,7 +279,7 @@ class Game:
         if left is not None:
             if left <= 10:
                 n = max(1, int(-(-left // 1)))
-                if self.ny_toast is None:
+                if not any(t is self.ny_toast for t in self.toasts):      # new, or pushed out by other messages
                     self.toast("", (255, 214, 90), 15)
                     self.ny_toast = self.toasts[-1]
                 if not self.ny_toast[0].startswith(f"{n}..."):

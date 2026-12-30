@@ -632,6 +632,7 @@ SEASONAL_SPECIES = [
          body=(60, 205, 105), belly=(160, 245, 170), fin=(255, 232, 60),
          pattern="twinkle", pat=(24, 110, 56), tail="round", barbel=3,
          habitat="bottom", speed=9, purrs=True, season="christmas",
+         also="newyear",          # a bug hid it from the Shop at Christmas 2026, so it got a second chance
          best_mult=2.0, cost_secs=900, cost_min=300,
          blurb="Wrapped in blinking Christmas lights! Blows a present bubble with a gift inside now and then."),
     dict(id="firework", name="Firework Catfish", shape="cory", size=(16, 10),
